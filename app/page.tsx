@@ -1,4 +1,4 @@
-import { createSupabaseServerClient } from '@/lib/supabase/server'
+import { tryCreateSupabaseServerClient } from '@/lib/supabase/server'
 import { CollegeWorkspace } from '@/components/college-workspace'
 import { PublicLandingPage } from '@/components/public/public-landing'
 import type { PublicSubscriptionPlan } from '@/lib/public-requests'
@@ -82,12 +82,6 @@ const emptyErp: ErpBundle = {
 }
 
 export default async function Page() {
-  const supabase = await createSupabaseServerClient()
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser()
-
   const empty = {
     currentUserId: null as string | null,
     currentProfile: null as UserProfile | null,
@@ -112,6 +106,26 @@ export default async function Page() {
     timetable: [] as TimetableEvent[],
     timetableError: false,
     erp: emptyErp,
+  }
+
+  const supabase = await tryCreateSupabaseServerClient()
+  if (!supabase) {
+    return <PublicLandingPage plans={[]} authError={false} configMissing={true} />
+  }
+  const db = supabase
+
+  let user: Awaited<ReturnType<typeof supabase.auth.getUser>>['data']['user'] = null
+  let authError: Awaited<ReturnType<typeof supabase.auth.getUser>>['error'] = null
+  try {
+    const authRes = await supabase.auth.getUser()
+    user = authRes.data.user
+    authError = authRes.error
+  } catch (err) {
+    console.error(
+      '[ScopeOS page] Auth service unreachable:',
+      err instanceof Error ? err.name : 'UnknownError'
+    )
+    return <PublicLandingPage plans={[]} authError={true} />
   }
 
   if (!user) {
@@ -216,7 +230,7 @@ export default async function Page() {
     fields: string,
     limitRows = 1500
   ): Promise<{ data: T[]; error: boolean }> {
-    const result = await supabase
+    const result = await db
       .from(table)
       .select(fields)
       .eq('institution_id', membership!.institutionId)
@@ -713,7 +727,7 @@ export default async function Page() {
     <CollegeWorkspace
       currentUserId={user.id}
       currentProfile={currentProfile}
-      exams={examinationResult.data.sort((a, b) => b.exam_date.localeCompare(a.exam_date))}
+      exams={examinationResult.data.sort((a, b) => (b.exam_date || '').localeCompare(a.exam_date || ''))}
       marks={markResult.data}
       examinationsError={studentResult.error || examinationResult.error || markResult.error}
       timetable={scheduleResult.data}
@@ -749,11 +763,11 @@ export default async function Page() {
       studentsError={studentResult.error}
       books={bookResult.data}
       copies={copyResult.data}
-      loans={loanResult.data.sort((a, b) => b.issued_on.localeCompare(a.issued_on))}
+      loans={loanResult.data.sort((a, b) => (b.issued_on || '').localeCompare(a.issued_on || ''))}
       libraryError={studentResult.error || bookResult.error || copyResult.error || loanResult.error}
       attendance={attendanceResult.data}
-      charges={chargeResult.data.sort((a, b) => b.created_at.localeCompare(a.created_at))}
-      payments={paymentResult.data.sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))}
+      charges={chargeResult.data.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))}
+      payments={paymentResult.data.sort((a, b) => (b.recorded_at || '').localeCompare(a.recorded_at || ''))}
       attendanceError={studentResult.error || attendanceResult.error}
       feesError={studentResult.error || chargeResult.error || paymentResult.error}
       erp={erp}

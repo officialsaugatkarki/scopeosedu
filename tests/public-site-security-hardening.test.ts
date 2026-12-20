@@ -171,3 +171,25 @@ test('upload-url route enforces FileEntityType narrowing, entity ownership, and 
   const validation = read('lib/validation.ts')
   assert.match(validation, /\.refine\(\(value: string\)/)
 })
+
+test('runtime HTTP 500 hardening: proxy, Supabase env guard, health check, and error boundaries', () => {
+  const envHelper = read('lib/supabase/env.ts')
+  assert.match(envHelper, /export function getSupabasePublicEnv/)
+
+  const proxyFile = read('proxy.ts')
+  assert.match(proxyFile, /getSupabasePublicEnv\(\)/)
+  assert.match(proxyFile, /try\s*\{/)
+  assert.match(proxyFile, /catch\s*\(err\)/)
+
+  const serverFile = read('lib/supabase/server.ts')
+  assert.match(serverFile, /tryCreateSupabaseServerClient/)
+
+  const healthFile = read('app/api/health/route.ts')
+  assert.match(healthFile, /status:\s*'misconfigured'/)
+  assert.match(healthFile, /status:\s*503/)
+
+  for (const rel of ['app/error.tsx', 'app/global-error.tsx', 'app/not-found.tsx', 'app/loading.tsx']) {
+    const content = read(rel)
+    assert.ok(content.length > 150, `${rel} should be implemented`)
+  }
+})

@@ -183,9 +183,11 @@ const FAQ_ITEMS = [
 export function PublicLandingPage({
   plans = [],
   authError = false,
+  configMissing = false,
 }: {
   plans?: PublicSubscriptionPlan[]
   authError?: boolean
+  configMissing?: boolean
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
@@ -295,7 +297,15 @@ export function PublicLandingPage({
       </header>
 
       <main id="main-content">
-        {authError && (
+        {configMissing && (
+          <div
+            role="status"
+            className="border-b border-[#f7e3b5] bg-[#fef7e6] px-5 py-2.5 text-center text-[13px] font-medium text-[#92400e]"
+          >
+            Authentication services are temporarily unavailable while this deployment is being configured.
+          </div>
+        )}
+        {authError && !configMissing && (
           <div
             role="alert"
             className="border-b border-[#f7c8c0] bg-[#fff1ee] px-5 py-2.5 text-center text-[13px] font-medium text-[#b91c1c]"
