@@ -154,3 +154,20 @@ test('post-commit gaps fixed: Super Admin inquiries inbox and Jitsi secret align
   const envExample = read('.env.example')
   assert.match(envExample, /JITSI_APP_SECRET=/)
 })
+
+test('upload-url route enforces FileEntityType narrowing, entity ownership, and zod declaration', () => {
+  const pkg = JSON.parse(read('package.json'))
+  assert.ok(pkg.dependencies?.zod, 'zod must be declared in package.json dependencies')
+
+  const lock = read('pnpm-lock.yaml')
+  assert.match(lock, /zod:\s*\n\s*specifier:/)
+
+  const uploadRoute = read('app/api/files/upload-url/route.ts')
+  assert.match(uploadRoute, /isFileEntityType\(rawEntityType\)/)
+  assert.match(uploadRoute, /verifyEntityOwnership/)
+  assert.match(uploadRoute, /z\.enum\(FILE_ENTITY_TYPES\)/)
+  assert.ok(!uploadRoute.includes('err.message'))
+
+  const validation = read('lib/validation.ts')
+  assert.match(validation, /\.refine\(\(value: string\)/)
+})

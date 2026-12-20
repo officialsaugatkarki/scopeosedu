@@ -5,7 +5,7 @@ export const uuidSchema = z.string().uuid('Invalid identifier format')
 export const dateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
-  .refine(value => {
+  .refine((value: string) => {
     const parsed = Date.parse(`${value}T00:00:00Z`)
     return !Number.isNaN(parsed) && new Date(parsed).toISOString().slice(0, 10) === value
   }, 'Invalid calendar date')

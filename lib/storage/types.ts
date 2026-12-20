@@ -1,17 +1,24 @@
 export type StorageProviderKind = 'supabase' | 'cloudflare_r2' | 'cloudflare_stream'
 
-export type FileEntityType =
-  | 'profile_avatar'
-  | 'student_photo'
-  | 'institution_logo'
-  | 'assignment_ref'
-  | 'submission'
-  | 'submission_video'
-  | 'expense_doc'
-  | 'receipt'
-  | 'notice'
-  | 'group_avatar'
-  | 'group_message'
+export const FILE_ENTITY_TYPES = [
+  'profile_avatar',
+  'student_photo',
+  'institution_logo',
+  'assignment_ref',
+  'submission',
+  'submission_video',
+  'expense_doc',
+  'receipt',
+  'notice',
+  'group_avatar',
+  'group_message',
+] as const
+
+export type FileEntityType = (typeof FILE_ENTITY_TYPES)[number]
+
+export function isFileEntityType(value: string): value is FileEntityType {
+  return (FILE_ENTITY_TYPES as readonly string[]).includes(value)
+}
 
 export const DANGEROUS_EXTENSIONS = new Set([
   '.exe',

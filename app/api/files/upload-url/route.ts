@@ -9,31 +9,78 @@ import {
   getStorageProvider,
 } from '@/lib/storage/providers'
 import {
+  FILE_ENTITY_TYPES,
+  isFileEntityType,
   sanitizeStorageKeySegment,
   validateUploadFile,
   type FileEntityType,
 } from '@/lib/storage/types'
 
+const ROLE_ALLOWED: Readonly<Record<FileEntityType, readonly string[]>> = {
+  profile_avatar: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'accountant', 'hr_manager', 'admission_officer', 'staff', 'librarian', 'teacher', 'receptionist', 'parent', 'student'],
+  student_photo: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'admission_officer', 'staff'],
+  institution_logo: ['super_admin', 'admin', 'principal'],
+  assignment_ref: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'teacher'],
+  submission: ['super_admin', 'admin', 'student'],
+  submission_video: ['super_admin', 'admin', 'student'],
+  expense_doc: ['super_admin', 'admin', 'principal', 'accountant'],
+  receipt: ['super_admin', 'admin', 'principal', 'accountant'],
+  notice: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'teacher'],
+  group_avatar: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'teacher'],
+  group_message: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'accountant', 'hr_manager', 'admission_officer', 'librarian', 'staff', 'receptionist', 'teacher', 'parent', 'student'],
+}
+
 const uploadReqSchema = z.object({
   institutionId: z.string().uuid(),
-  fileName: z.string().min(1).max(255),
-  mimeType: z.string().min(1).max(120),
+  fileName: z.string().trim().min(1).max(255),
+  mimeType: z.string().trim().min(1).max(120),
   sizeBytes: z.number().int().positive(),
-  entityType: z.enum([
-    'profile_avatar',
-    'student_photo',
-    'institution_logo',
-    'assignment_ref',
-    'submission',
-    'submission_video',
-    'expense_doc',
-    'receipt',
-    'notice',
-    'group_avatar',
-    'group_message',
-  ]),
+  entityType: z.enum(FILE_ENTITY_TYPES),
   entityId: z.string().uuid().optional().nullable(),
 })
+
+async function verifyEntityOwnership(params: {
+  client: NonNullable<Awaited<ReturnType<typeof getAuthorizedContext>>>['client']
+  institutionId: string
+  userId: string
+  role: string
+  entityType: FileEntityType
+  entityId: string
+}): Promise<boolean> {
+  const { client, institutionId, userId, role, entityType, entityId } = params
+  const isAdmin = role === 'super_admin' || role === 'admin'
+
+  if (entityType === 'profile_avatar') {
+    return entityId === userId || isAdmin
+  }
+  if (entityType === 'institution_logo') {
+    return entityId === institutionId
+  }
+
+  const tableByEntity: Partial<Record<FileEntityType, string>> = {
+    student_photo: 'students',
+    assignment_ref: 'assignments',
+    submission: 'assignments',
+    submission_video: 'assignments',
+    expense_doc: 'expenses',
+    receipt: 'fee_invoice_payments',
+    notice: 'notices',
+    group_avatar: 'study_groups',
+    group_message: 'conversations',
+  }
+
+  const table = tableByEntity[entityType]
+  if (!table) return false
+
+  const { data } = await client
+    .from(table)
+    .select('id')
+    .eq('id', entityId)
+    .eq('institution_id', institutionId)
+    .maybeSingle()
+
+  return Boolean(data)
+}
 
 export async function POST(request: NextRequest) {
   let payload: unknown
@@ -48,7 +95,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid file upload request parameters.' }, { status: 400 })
   }
 
-  const { institutionId, fileName, mimeType, sizeBytes, entityType, entityId } = parsed.data
+  const { institutionId, fileName, mimeType, sizeBytes, entityType: rawEntityType, entityId } = parsed.data
+  if (!isFileEntityType(rawEntityType)) {
+    return NextResponse.json({ error: 'Invalid upload entity type.' }, { status: 400 })
+  }
+  const entityType: FileEntityType = rawEntityType
+
   const ctx = await getAuthorizedContext(institutionId)
   if (!ctx) {
     return NextResponse.json({ error: 'Authentication and institution membership required.' }, { status: 401 })
@@ -60,22 +112,27 @@ export async function POST(request: NextRequest) {
   }
 
   // Role-specific upload authorization
-  const roleAllowed: Record<FileEntityType, string[]> = {
-    profile_avatar: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'accountant', 'hr_manager', 'admission_officer', 'staff', 'librarian', 'teacher', 'receptionist', 'parent', 'student'],
-    student_photo: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'admission_officer', 'staff'],
-    institution_logo: ['super_admin', 'admin', 'principal'],
-    assignment_ref: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'teacher'],
-    submission: ['super_admin', 'admin', 'student'],
-    submission_video: ['super_admin', 'admin', 'student'],
-    expense_doc: ['super_admin', 'admin', 'principal', 'accountant'],
-    receipt: ['super_admin', 'admin', 'principal', 'accountant'],
-    notice: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'teacher'],
-    group_avatar: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'teacher'],
-    group_message: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'accountant', 'hr_manager', 'admission_officer', 'librarian', 'staff', 'receptionist', 'teacher', 'parent', 'student'],
+  const allowedRoles = ROLE_ALLOWED[entityType]
+  if (!allowedRoles.includes(ctx.role)) {
+    return NextResponse.json({ error: 'You are not authorized to upload files for this target.' }, { status: 403 })
   }
 
-  if (!roleAllowed[entityType].includes(ctx.role)) {
-    return NextResponse.json({ error: 'You are not authorized to upload files for this target.' }, { status: 403 })
+  // Verify target entity ownership & tenant scope when entityId is supplied
+  if (entityId) {
+    const ownsEntity = await verifyEntityOwnership({
+      client: ctx.client,
+      institutionId,
+      userId: ctx.userId,
+      role: ctx.role,
+      entityType,
+      entityId,
+    })
+    if (!ownsEntity) {
+      return NextResponse.json(
+        { error: 'Target record was not found in this institution or access is denied.' },
+        { status: 403 }
+      )
+    }
   }
 
   const validation = validateUploadFile({ fileName, mimeType, sizeBytes, entityType })
@@ -144,9 +201,9 @@ export async function POST(request: NextRequest) {
       fileId: meta.id,
       ...signed,
     })
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Storage provider error.' },
+      { error: 'Unable to issue upload URL right now. Storage provider unavailable.' },
       { status: 503 }
     )
   }
