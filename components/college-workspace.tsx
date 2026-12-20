@@ -125,6 +125,7 @@ const ROLE_SIDEBAR_ITEMS: Record<string, SectionDef[]> = {
     { label: 'Subscriptions & Plans', icon: ClipboardList, group: 'COMMERCIAL', domain: 'Operations', superAdminSection: 'plans' },
     { label: 'Billing & Revenue', icon: WalletCards, domain: 'Operations', superAdminSection: 'billing' },
     { label: 'Platform Messages', icon: MessageSquare, domain: 'Operations', superAdminSection: 'broadcasts' },
+    { label: 'Inquiries & Privacy', icon: Bell, domain: 'Operations', superAdminSection: 'inquiries' },
     { label: 'Platform Health', icon: Activity, group: 'MONITORING', domain: 'Operations', superAdminSection: 'monitoring' },
     { label: 'Security Events', icon: ShieldCheck, group: 'SECURITY', domain: 'Operations', superAdminSection: 'security' },
     { label: 'Platform Settings', icon: Settings, group: 'CONFIGURATION', domain: 'Operations', superAdminSection: 'settings' },

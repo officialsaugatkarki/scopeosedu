@@ -2,38 +2,35 @@
 
 ## 1. Centralized RBAC & Server-Side Authorization
 
-- **Single Source of Truth**: Permissions are defined in `lib/rbac-shared.ts` (`hasPermission`, `hasAnyPermission`, `isAdminLikeRole`) and enforced server-side in `lib/auth-context.ts` (`getAuthorizedContext`).
-- **Account Lifecycle Enforcement**: `getAuthorizedContext` verifies both an active `institution_memberships` row and `user_profiles.account_status === 'active'`. Deactivated or suspended users are rejected immediately across Server Actions and API routes.
-- **No Client-Only Auth**: UI visibility is convenience only; every Server Action and `/api/*` route performs independent authentication, role, and tenant checks.
-- **No Service-Role Key Exposure**: `SUPABASE_SERVICE_ROLE_KEY` is used exclusively in server-only `lib/supabase/admin.ts` for controlled administrative invitations and unauthenticated login-failure logging.
+- **Single Source of Truth**: Permissions are defined in `lib/rbac-shared.ts` and enforced server-side in `lib/auth-context.ts` (`getAuthorizedContext`).
+- **Account Lifecycle Enforcement**: `getAuthorizedContext` verifies both an active `institution_memberships` row and `user_profiles.account_status === 'active'`.
+- **No Client-Only Auth**: UI visibility is convenience only; Server Actions and `/api/*` routes independently verify authentication, role, membership, and tenant scope.
+- **Session Event Tenant Validation**: `/api/auth/session-event` verifies any client-supplied `institutionId` against the authenticated user's active memberships, and unauthenticated events attribute only to a matching `user_profiles.email` institution (never writing into an arbitrary tenant's log).
+- **Health Endpoint Scoping**: `/api/health` returns infrastructure configuration flags (`serviceRoleConfigured`, `storageProvider`, Cloudflare R2/Stream flags) strictly to `super_admin`.
+- **No Service-Role Key Exposure**: `SUPABASE_SERVICE_ROLE_KEY` is used only in server-only `lib/supabase/admin.ts`.
 
-## 2. Row Level Security (RLS) & Database Boundaries
+## 2. Row Level Security (RLS) & Database Guards
 
-- RLS is enabled on every table in `public` (`supabase/migrations/202612100005_rls_and_indexes.sql`).
-- Deprecated `auth.role()` is avoided; all policies target `TO authenticated` combined with tenant and ownership predicates.
-- **Parent-Student Verification**: `public.is_verified_parent_of(institution_id, student_id)` requires both `guardians.verified_at IS NOT NULL` and `student_guardians.verified_at IS NOT NULL`. Parents cannot self-link to students.
-- **Student Self-Isolation**: `public.is_student_self(institution_id, student_id)` restricts students to their own profile, attendance, published marks, fees, and submissions.
-- **Unpublished Results Protection**: `examinations` and `examination_marks` policies hide unpublished results (`published_at IS NULL`) from students and parents.
-- **Student Private Messaging Prohibition**: Enforced in three layers:
-  1. Database trigger `guard_conversation_participant` rejects inserting a `student` into a `teacher_parent` conversation.
-  2. Server Action `startTeacherParentConversation` and `sendChatMessage` reject student direct messaging.
-  3. RBAC matrix denies `messaging.teacher_parent` to `student`.
-- **Accounts Isolation**: `accountant` role is denied access to `conversations`, `messages`, `study_groups`, and `assignments`.
+- RLS is enabled across all application tables in `public`, including public lead/request tables (`202612200003_public_leads_requests_consent.sql`) which permit strictly constrained insert-only submissions and `super_admin`-only reads/updates.
+- **Super Admin Protection Trigger**: `202612200004_security_hardening_guards.sql` adds `trg_protect_super_admin_membership` (prevents non-super-admins from granting, modifying, or deleting `super_admin` memberships and blocks removing/deactivating the last active `super_admin`) and `trg_protect_user_profile_sensitive_fields` (blocks unauthorized `account_status` or `institution_id` changes).
+- **Parent-Student Verification**: `public.is_verified_parent_of(institution_id, student_id)` requires non-revoked, verified guardian links.
+- **Relationship-Based Communication**: Parents see only actively assigned teachers for their verified child; teachers see only verified, non-revoked guardians of assigned students.
+- **Unpublished Results Protection**: Unpublished exam rows (`published_at IS NULL`) remain hidden from students and parents.
+- **Student Private Messaging Block**: Enforced by RBAC, server actions, and DB trigger `guard_conversation_participant`.
+- **SECURITY DEFINER Hygiene**: All `SECURITY DEFINER` SQL functions set an explicit `search_path`.
 
-## 3. Input Validation, XSS, Rate Limiting & Headers
+## 3. Input Validation, Headers, Storage & Audit
 
-- **Zod Validation & Sanitization**: `lib/validation.ts` validates UUIDs, calendar dates, times, emails, integer paisa amounts, and strips HTML/control characters (`sanitizePlainText`).
-- **CSV Formula Injection Defense**: `/api/exports/[report]` neutralizes leading `=`, `+`, `-`, `@` characters.
-- **Rate Limiting**: `lib/rate-limit.ts` applies sliding-window limits on `/api/auth/session-event`, `/api/files/upload-url`, and chat messaging.
-- **Security Headers**: `next.config.mjs` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Strict-Transport-Security`, `X-Frame-Options: SAMEORIGIN`, and `Permissions-Policy`.
+- **Validation & Sanitization**: `lib/validation.ts` and `lib/public-requests.ts` validate UUIDs, dates, emails, positive integer amounts, and strip HTML/control characters.
+- **Headers (`next.config.mjs`)**: Sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Strict-Transport-Security: max-age=63072000; includeSubDomains`, `X-Frame-Options: SAMEORIGIN`, `X-DNS-Prefetch-Control: off`, `poweredByHeader: false`, `productionBrowserSourceMaps: false`, and `Permissions-Policy: camera=(self), microphone=(self), display-capture=(self), geolocation=()`.
+- **CSV & Filename Safety**: `/api/exports/[report]` guards against CSV formula injection; `/api/receipts/[paymentId]` sanitizes `Content-Disposition` filenames.
+- **Private Files**: Signed upload/download URLs via `/api/files/upload-url` and `/api/files/[id]/download` (default bucket configurable via `SCOPEOS_PRIVATE_BUCKET`). Executable/script extensions and invalid sizes/MIME types are blocked. Generic error messages are returned on storage failures.
+- **Rate Limiting**: `lib/rate-limit.ts` applies in-memory sliding-window limits on auth events, uploads, and public form endpoints. *(For multi-instance horizontal scaling, pair with Redis/edge rate limiting.)*
+- **Audit Logging**: Sensitive keys are stripped by `sanitizeAuditMetadata` in `lib/audit.ts`. TOTP MFA enrollment and verification are supported via Supabase Auth.
 
-## 4. Private File Security
+## 4. Known Non-Implemented / External Security Items
 
-- Private bucket `yetaos-private` (`public = false`) requires short-lived signed upload/download URLs generated only after server-side RBAC + RLS verification (`/api/files/upload-url` and `/api/files/[id]/download`).
-- Executable and script extensions (`.exe`, `.sh`, `.bat`, `.js`, `.php`, `.html`, `.ps1`, etc.) and PE/ELF magic-byte headers are blocked via `validateUploadFile` and `ConfigurableMalwareScanner`.
-
-## 5. Audit Logging & MFA
-
-- `audit_logs` records logins, failed logins, password changes, MFA enrollments, role assignments, account activation/deactivation, student changes, financial transactions/reversals, attendance corrections, exam mark/publish events, evaluations, file uploads, and group membership decisions.
-- Passwords, tokens, and secrets are stripped by `sanitizeAuditMetadata` in `lib/audit.ts`.
-- TOTP Multi-Factor Authentication enrollment and challenge verification are integrated in `AccountSecurityModal` and `SignIn`.
+- No automated payment gateway webhook verifier exists yet (billing payments are recorded manually and verified by authorized admins).
+- Live WebRTC video/audio requires external `LIVEKIT_*` or `JITSI_*` server configuration.
+- Formal third-party security certifications (ISO 27001, SOC 2) are **not** claimed.
+- Legal counsel review of privacy/terms policies is recommended prior to commercial launch.

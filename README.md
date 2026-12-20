@@ -1,28 +1,30 @@
-# ScopeOS — Institutional Management System (Hetauda City College)
+# ScopeOS — Multi-Tenant Education Management Platform
 
-ScopeOS is a centralized, security-hardened College Management System built with **Next.js 16 App Router**, **TypeScript**, **Supabase PostgreSQL**, **Supabase Auth**, **Supabase Realtime**, and **Private Object Storage**, configured for **Hetauda City College (HCC)** (`Asia/Kathmandu`, `NPR`) while supporting multi-tenant institutional isolation via `institution_id`.
+ScopeOS (`https://scopeos.com.np`) is an independent, multi-tenant education management platform built with **Next.js 16 App Router**, **React 19**, **TypeScript**, **Supabase PostgreSQL**, **Supabase Auth**, **Supabase Realtime**, and **Private Object Storage**.
 
-## Key Capabilities
+It supports **schools, colleges, universities, training institutes, and academies** with configurable departments, academic years, programs, semesters/terms, classes, sections, subjects, roles, currencies, and timezones. *(Hetauda City College is one tenant customer used in optional demo seed data, not the platform identity.)*
 
-- **Role-Based Portals & Dashboards**: Dedicated dashboards for Super Administrator, College Administrator, Accounts Administrator, Teacher, Student, Parent / Guardian, and Librarian.
-- **Administration & SIS**: Student registration, CSV import/export, academic progression (promotion, transfer, graduation), teacher & staff directory, class/section/subject setup, admissions lifecycle, and immutable audit logs.
-- **Accounts & Finance**: Fee categories, structures, bulk class billing, scholarships, immutable fee receipts with downloadable PDF receipts (`/api/receipts/[paymentId]`), controlled payment reversals, expense categories, expense ledger with supporting document uploads, double-entry general ledger, and payroll.
-- **Attendance & Academics**: Class/section/subject attendance register with bulk submission, correction audit logs, automated deduplicated parent absence alerts, conflict-checked timetables, examinations (theory + practical + internal + assignment), Nepal GPA grading, controlled result publication, and downloadable PDF marksheets (`/api/marksheets/[studentId]`).
-- **Practical Evaluations & Assignments**: Rubrics, projects, practical exams, recorded video submissions, versioned submission history (non-overwriting), teacher feedback, and weighted scholarship evaluation support reports.
-- **Communication & Messaging**: Teacher-managed study groups with expiring/revocable invite codes and teacher membership approval, authorized teacher-parent channels, paginated message history, Supabase Realtime updates, and strict DB + application enforcement blocking student-to-student private messaging.
-- **Library & Campus Operations**: Book catalogue, copy-level inventory with transactional row locking, student and teacher borrowing, overdue fines, notices with targeting/expiration, transport, hostel, and asset inventory.
+## Implemented Capabilities
+
+- **Public Website & Legal Pages**: Responsive marketing site (`/`), guided demo/contact intake, opt-in cookie consent (`@vercel/analytics` gated), Privacy Policy (`/legal/privacy`), Terms (`/legal/terms`), Cookie Policy (`/legal/cookies`), Refund Policy (`/legal/refund`), Accessibility Statement (`/legal/accessibility`), Data Deletion/Correction Request (`/data-request`), and Email Unsubscribe (`/unsubscribe`).
+- **Platform Super Admin Console**: Institution lifecycle management, 5-step guided onboarding wizard, administrator provisioning, subscription plans, contractual discounts, invoices, manual payment recording, payment reminder tracking, platform broadcasts, **Inquiries & Privacy Requests inbox**, health diagnostics, and audit log viewer.
+- **Role-Based Workspaces & Custom Roles**: Configurable institutional roles with 23-module × 8-action × 5-scope permission builder alongside role dashboards (Super Admin, Principal, Institution Admin, Accounts Admin, HR Manager, Admission Officer, Teacher, Student, Parent/Guardian, Librarian).
+- **Institutional Relationship Management**: Centralized configuration for teacher-class-subject assignments, student enrollments/transfers/promotions, verified parent/guardian links (with revocation history), departments, staff directory visibility, and communication/notice policies.
+- **Communication & Official Notices**: Relationship-scoped Parent→Teacher directory, Teacher→Verified Guardian concern workflow, departmental directory (including Accounts/HR/Admin), study groups, full notice detail views, multi-file JPEG/PNG/WebP/PDF private attachments, version history, publishing permissions, and explicit acknowledgements.
+- **Academics, Finance, HR & Library**: Admissions register, attendance & correction logs, conflict-checked timetables, assignments/rubrics, examinations & controlled result publication, PDF marksheets (`/api/marksheets/[studentId]`), fee structures, invoices, partial payments, PDF receipts (`/api/receipts/[paymentId]`), immutable reversals, double-entry accounting, payroll, and library copy/loan management.
+- **ScopeOS Live (Virtual Classroom)**: Built-in scheduling, participant authorization, waiting room, raise hand, chat, and attendance-sync database workflows. **Note**: Real-time audio/video media requires configuring external WebRTC credentials (`LIVEKIT_*` or `JITSI_*`).
 
 ## Quick Start
 
-1. Review [ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md) and configure `.env.local`.
-2. Apply SQL migrations in `supabase/migrations/` in chronological order (`202612070001_*` through `202612100005_*`).
-3. Install dependencies and start the server:
+1. Copy `.env.example` to `.env.local` and configure your Supabase URL and keys (see [ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md)).
+2. Apply all SQL migrations in `supabase/migrations/` in chronological order (`202612070001_*` through `202612200004_security_hardening_guards.sql`).
+3. Install dependencies and verify:
    ```bash
-   pnpm install
-   pnpm run typecheck
-   pnpm test
-   pnpm run build
-   pnpm run dev
+   npm install
+   npm run typecheck
+   npm test
+   npm run build
+   npm run dev
    ```
 
 ## Documentation Index
@@ -33,3 +35,4 @@ ScopeOS is a centralized, security-hardened College Management System built with
 - [MODULES.md](./MODULES.md)
 - [TESTING.md](./TESTING.md)
 - [BACKUP_AND_RECOVERY.md](./BACKUP_AND_RECOVERY.md)
+- [DEMO_ACCOUNTS.md](./DEMO_ACCOUNTS.md)

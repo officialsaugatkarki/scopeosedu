@@ -31,7 +31,8 @@
 | `LIVEKIT_API_SECRET` | Server-only | — | LiveKit API secret (never expose to client bundles) |
 | `JITSI_DOMAIN` | Server-only | — | Self-hosted or managed Jitsi domain (when using Jitsi) |
 | `JITSI_APP_ID` | Server-only | — | Jitsi JWT app identifier |
-| `JITSI_JWT_SECRET` | Server-only | — | Jitsi JWT signing secret |
+| `JITSI_APP_SECRET` | Server-only | — | Jitsi JWT signing secret (`JITSI_JWT_SECRET` also accepted as fallback) |
+| `SCOPEOS_PRIVATE_BUCKET` | Server-only | `yetaos-private` | Optional private storage bucket override for new deployments |
 
 ## Local Development Steps
 

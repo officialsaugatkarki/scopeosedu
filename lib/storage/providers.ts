@@ -10,7 +10,7 @@ import {
   type StorageProviderKind,
 } from '@/lib/storage/types'
 
-export const DEFAULT_PRIVATE_BUCKET = 'yetaos-private'
+export const DEFAULT_PRIVATE_BUCKET = process.env.SCOPEOS_PRIVATE_BUCKET || 'yetaos-private'
 
 /**
  * Pluggable malware scanner integration point.

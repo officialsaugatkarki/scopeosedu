@@ -139,3 +139,18 @@ test('public site uses honest claims and opt-in analytics consent', () => {
   assert.ok(!landing.includes('99.99%'))
   assert.ok(!landing.includes('10,000+ schools'))
 })
+
+test('post-commit gaps fixed: Super Admin inquiries inbox and Jitsi secret alignment', () => {
+  const superAdmin = read('components/super-admin-console.tsx')
+  assert.match(superAdmin, /section === 'inquiries'/)
+  assert.match(superAdmin, /updateDemoRequestStatus/)
+  assert.match(superAdmin, /updateDataRequestStatus/)
+
+  const workspace = read('components/college-workspace.tsx')
+  assert.match(workspace, /superAdminSection: 'inquiries'/)
+
+  const providers = read('lib/live/providers.ts')
+  assert.match(providers, /JITSI_APP_SECRET \|\| process\.env\.JITSI_JWT_SECRET/)
+  const envExample = read('.env.example')
+  assert.match(envExample, /JITSI_APP_SECRET=/)
+})

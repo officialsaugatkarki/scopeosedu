@@ -583,7 +583,7 @@ export default async function Page() {
   if (role === 'super_admin') {
     const { createSupabaseAdminClient } = await import('@/lib/supabase/admin')
     const adminDb = createSupabaseAdminClient()
-    const [ovRes, psRes, plansRes, subsRes, discRes, invRes, payRes, bcRes, liveCntRes, logsRes] = await Promise.all([
+    const [ovRes, psRes, plansRes, subsRes, discRes, invRes, payRes, bcRes, liveCntRes, logsRes, demoReqRes, dataReqRes, unsubCntRes] = await Promise.all([
       supabase.rpc('get_super_admin_overview'),
       supabase.from('platform_settings').select('*').eq('id', 'scopeos-default').maybeSingle(),
       supabase.from('subscription_plans').select('*').order('monthly_price_minor').then(r => (r.error ? { data: [] } : r)),
@@ -594,6 +594,9 @@ export default async function Page() {
       supabase.from('platform_broadcasts').select('*').order('created_at', { ascending: false }).limit(100).then(r => (r.error ? { data: [] } : r)),
       supabase.from('live_classes').select('id', { count: 'exact', head: true }).then(r => (r.error ? { count: 0 } : r)),
       supabase.from('notification_delivery_logs').select('id, event_type, channel, status, created_at, last_error').order('created_at', { ascending: false }).limit(50).then(r => (r.error ? { data: [] } : r)),
+      supabase.from('public_demo_requests').select('id, request_type, full_name, email, phone, institution_name, institution_type, country, estimated_students, message, status, internal_notes, created_at').order('created_at', { ascending: false }).limit(100).then(r => (r.error ? { data: [] } : r)),
+      supabase.from('data_deletion_requests').select('id, reference_code, request_type, full_name, email, institution_name, role_description, details, status, notes, created_at').order('created_at', { ascending: false }).limit(100).then(r => (r.error ? { data: [] } : r)),
+      supabase.from('email_unsubscribes').select('id', { count: 'exact', head: true }).then(r => (r.error ? { count: 0 } : r)),
     ])
     superAdminOverview = (ovRes.data ?? null) as SuperAdminOverviewData | null
     platformSettings = (psRes.data ?? null) as PlatformSettingsRecord | null
@@ -632,6 +635,9 @@ export default async function Page() {
       admins,
       liveSessionsCount: liveCntRes.count ?? 0,
       deliveryLogs: (logsRes.data ?? []) as PlatformCommercialBundle['deliveryLogs'],
+      demoRequests: (demoReqRes.data ?? []) as PlatformCommercialBundle['demoRequests'],
+      dataRequests: (dataReqRes.data ?? []) as PlatformCommercialBundle['dataRequests'],
+      unsubscribedCount: unsubCntRes.count ?? 0,
     }
   }
 

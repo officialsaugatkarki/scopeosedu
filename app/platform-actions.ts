@@ -202,6 +202,9 @@ export type PlatformCommercialBundle = {
   admins: PlatformAdminAccount[]
   liveSessionsCount: number
   deliveryLogs: { id: string; event_type: string; channel: string; status: string; created_at: string; last_error: string | null }[]
+  demoRequests?: import('@/lib/public-requests').PublicDemoRequestRecord[]
+  dataRequests?: import('@/lib/public-requests').DataDeletionRequestRecord[]
+  unsubscribedCount?: number
 }
 
 const validUuid = (v: string | null | undefined): v is string => Boolean(v && uuidSchema.safeParse(v).success)

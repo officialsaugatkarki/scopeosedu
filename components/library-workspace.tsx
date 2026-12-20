@@ -900,7 +900,7 @@ export function StudentsWorkspace({
                     required
                     maxLength={140}
                     list="scopeos-program-list"
-                    placeholder="Select or type program (e.g. BBS)"
+                    placeholder="Select or type program (e.g. Grade 10, Science, BSc)"
                     value={newProgramName}
                     onChange={e => {
                       const val = e.target.value

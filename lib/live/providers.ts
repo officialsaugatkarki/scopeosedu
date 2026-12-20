@@ -97,7 +97,7 @@ export function issueLiveClassroomToken(params: {
   if (params.provider === 'jitsi') {
     const domain = process.env.JITSI_DOMAIN
     const appId = process.env.JITSI_APP_ID
-    const appSecret = process.env.JITSI_APP_SECRET
+    const appSecret = process.env.JITSI_APP_SECRET || process.env.JITSI_JWT_SECRET
 
     if (!domain) {
       return {

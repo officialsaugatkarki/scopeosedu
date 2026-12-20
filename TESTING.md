@@ -2,44 +2,32 @@
 
 ## Automated Test Suite
 
-Tests run natively on Node 22+ TypeScript strip-types without extra runtime overhead:
+Tests run on Node 22+ native TypeScript strip-types:
 
 ```bash
-pnpm test
+npm test
+npm run typecheck
+npm run build
 ```
 
-### Covered Test Suites (`tests/`)
+> **Note**: ESLint is **not** currently configured or installed in `package.json`. Static type checking runs via `tsc --noEmit`.
 
-1. **`tests/rbac.test.ts`**:
-   - Verifies role recognition and labels.
-   - Verifies `super_admin`, `admin`, `accountant`, `teacher`, `student`, `parent`, and `librarian` permission boundaries.
-   - Confirms students are denied private messaging (`messaging.teacher_parent`), financial writes, and admin functions.
-   - Confirms accountants are isolated from private academic messaging and group management.
-2. **`tests/validation-and-security.test.ts`**:
-   - XSS HTML/script stripping and control character sanitization.
-   - Integer paisa currency parsing and malformed/negative input rejection.
-   - Quoted CSV parsing and calendar date validation.
-   - Sliding-window rate limiter enforcement.
-   - Dangerous executable/script extension rejection and file size/MIME limits.
-3. **`tests/grading-finance-pdf.test.ts`**:
-   - Nepal/HCC grade and GPA calculation across standard and custom scales.
-   - Weighted scholarship candidate scoring and attendance threshold enforcement.
-   - Valid PDF 1.4 binary generation for receipts and marksheets.
-   - `Asia/Kathmandu` date formatting.
-4. **`tests/sql-migrations-verification.test.ts`**:
-   - Verifies migration integrity, absence of deprecated `auth.role()`, presence of DB-level student private messaging trigger, verified parent/student/group RLS helpers, and absence of DELETE policies on immutable financial and audit tables.
+### Test Suites (`tests/` — 36 tests)
 
-## TypeScript & Build Verification
+1. **`tests/rbac.test.ts`**: Role recognition and permission boundaries.
+2. **`tests/validation-and-security.test.ts`**: XSS stripping, integer paisa math, CSV parser, date checks, rate limiter, file upload security.
+3. **`tests/grading-finance-pdf.test.ts`**: Grading/GPA, scholarship gate, PDF 1.4 generation, timezone date helper.
+4. **`tests/financial-reconciliation.test.ts`**: Invoice payment, partial payments, and immutable reversal reconciliation.
+5. **`tests/relationships-comms-notices.test.ts`**: Parent→Teacher relationship scoping, verified guardian visibility, departmental directory, official notice publishing permissions & audience filtering.
+6. **`tests/platform-roles-live-toast.test.ts`**: Commercial MRR/ARR/discount/reminder math, 23-module custom role builder safety, Live attendance session merging.
+7. **`tests/sql-migrations-verification.test.ts`**: SQL migration invariants, RLS policies, student private DM block, immutable ledgers.
+8. **`tests/public-site-security-hardening.test.ts`**: Public demo/data-request/unsubscribe validation & XSS sanitization, migrations `202612200003` and `202612200004`, API hardening regressions, legal route presence, opt-in analytics gate.
 
-```bash
-pnpm run typecheck
-pnpm run build
-```
+## Live End-to-End Verification Checklist (Against Deployed Environment)
 
-## Live End-to-End Verification Checklist (Against Deployed Supabase)
-
-1. Sign in as `super_admin` / `admin` -> verify System Health (`/api/health`) and Audit Logs tab.
-2. Create a student, link a guardian, invite/link a parent account, and verify parent only sees linked verified students.
-3. Record a bulk attendance submission with an `absent` entry -> confirm parent receives a single deduplicated notification.
-4. Generate an invoice, collect partial payment -> download PDF receipt -> reverse payment -> confirm immutable reversal row and updated balance.
-5. Create a study group -> generate invite code -> request join as verified student -> approve as teacher -> verify Realtime chat + paginated load + verify student cannot open a private `teacher_parent` conversation.
+1. Apply migrations `202612070001` through `202612200004` to your live Supabase database and confirm no errors.
+2. Sign in as `super_admin` -> verify Institutions, Provisioning, Billing, Inquiries & Privacy, Platform Health (`/api/health`), and Security Events.
+3. Test multi-tenant isolation using two separate institutions (confirm Institution A cannot read/mutate Institution B records or files).
+4. Test responsive layouts in Chrome DevTools / Playwright across 320px, 360px, 375px, 390px, 430px, 768px, 1024px, 1280px, 1440px, and 1920px.
+5. After configuring `LIVEKIT_*` or `JITSI_*`, run a real multi-participant live class test (audio, video, mic/camera permissions, leave, attendance sync).
+6. Run quarterly backup restoration drills on an isolated staging database (see [BACKUP_AND_RECOVERY.md](./BACKUP_AND_RECOVERY.md)).

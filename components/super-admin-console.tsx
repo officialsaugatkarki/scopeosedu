@@ -46,6 +46,10 @@ import {
   type SuperAdminOverviewData,
 } from '@/app/platform-actions'
 import {
+  updateDataRequestStatus,
+  updateDemoRequestStatus,
+} from '@/app/public-actions'
+import {
   computeCommercialMetrics,
   formatCurrencyMinor,
 } from '@/lib/platform-commercial'
@@ -77,6 +81,7 @@ export type SuperAdminSection =
   | 'plans'
   | 'billing'
   | 'broadcasts'
+  | 'inquiries'
   | 'monitoring'
   | 'security'
   | 'settings'
@@ -1208,6 +1213,134 @@ export function SuperAdminConsole({
                         </span>
                         <PastelBadge tone="blue">{b.status}</PastelBadge>
                       </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+
+          {/* ======================= INQUIRIES & PRIVACY REQUESTS ======================= */}
+          {section === 'inquiries' && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <StatMetricTile label="Demo & Contact Inquiries" value={String((commercial.demoRequests ?? []).length)} tone="blue" icon={<Mail size={16} />} />
+                <StatMetricTile label="Privacy & Data Requests" value={String((commercial.dataRequests ?? []).length)} tone="cream" icon={<ShieldAlert size={16} />} />
+                <StatMetricTile label="Marketing Unsubscribes" value={String(commercial.unsubscribedCount ?? 0)} tone="mint" icon={<CheckCircle2 size={16} />} />
+              </div>
+
+              <section className="saas-card p-5 space-y-3">
+                <div>
+                  <h2 className="text-[16px] font-semibold text-slate-900">Public Demo &amp; Contact Inquiries</h2>
+                  <p className="text-xs text-slate-500">Submitted from the public ScopeOS marketing site (requires migration 202612200003).</p>
+                </div>
+                {(commercial.demoRequests ?? []).length === 0 ? (
+                  <div className="empty-row">No demo or contact inquiries received yet.</div>
+                ) : (
+                  <div className="space-y-3">
+                    {(commercial.demoRequests ?? []).map(req => (
+                      <form
+                        key={req.id}
+                        action={async form => {
+                          setBusy(true)
+                          const res = await updateDemoRequestStatus(form)
+                          setBusy(false)
+                          setNotice({ tone: res.ok ? 'success' : 'error', text: res.message })
+                          if (res.ok) router.refresh()
+                        }}
+                        className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5"
+                      >
+                        <input type="hidden" name="id" value={req.id} />
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <strong className="text-sm text-slate-900">{req.full_name}</strong>
+                            <span className="ml-2 text-xs text-slate-500">{req.email}{req.phone ? ` · ${req.phone}` : ''}</span>
+                            <p className="text-xs text-slate-600 mt-0.5">
+                              {req.institution_name || 'Institution unspecified'}{req.institution_type ? ` (${req.institution_type})` : ''}{req.country ? ` · ${req.country}` : ''}{req.estimated_students ? ` · ~${req.estimated_students} students` : ''}
+                            </p>
+                          </div>
+                          <PastelBadge tone={req.status === 'new' ? 'blue' : req.status === 'closed' ? 'mint' : 'cream'}>{req.request_type} · {req.status}</PastelBadge>
+                        </div>
+                        {req.message && <p className="text-xs text-slate-700 whitespace-pre-wrap">{req.message}</p>}
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <select name="status" defaultValue={req.status} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <option value="new">New</option>
+                            <option value="contacted">Contacted</option>
+                            <option value="qualified">Qualified</option>
+                            <option value="scheduled">Scheduled</option>
+                            <option value="closed">Closed</option>
+                            <option value="spam">Spam</option>
+                          </select>
+                          <input
+                            name="internal_notes"
+                            defaultValue={req.internal_notes || ''}
+                            placeholder="Internal notes…"
+                            className="flex-1 min-w-[180px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                          />
+                          <button type="submit" className="outline-button" disabled={busy}>
+                            <Save size={12} /> Update
+                          </button>
+                        </div>
+                      </form>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="saas-card p-5 space-y-3">
+                <div>
+                  <h2 className="text-[16px] font-semibold text-slate-900">Data Deletion &amp; Correction Requests</h2>
+                  <p className="text-xs text-slate-500">Submitted from /data-request. Verify identity before fulfilling deletion or export requests.</p>
+                </div>
+                {(commercial.dataRequests ?? []).length === 0 ? (
+                  <div className="empty-row">No privacy or data requests submitted yet.</div>
+                ) : (
+                  <div className="space-y-3">
+                    {(commercial.dataRequests ?? []).map(dr => (
+                      <form
+                        key={dr.id}
+                        action={async form => {
+                          setBusy(true)
+                          const res = await updateDataRequestStatus(form)
+                          setBusy(false)
+                          setNotice({ tone: res.ok ? 'success' : 'error', text: res.message })
+                          if (res.ok) router.refresh()
+                        }}
+                        className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5"
+                      >
+                        <input type="hidden" name="id" value={dr.id} />
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <strong className="mono text-xs text-slate-900">{dr.reference_code}</strong>
+                            <span className="ml-2 text-sm font-semibold text-slate-900">{dr.full_name}</span>
+                            <span className="ml-2 text-xs text-slate-500">{dr.email}</span>
+                            <p className="text-xs text-slate-600 mt-0.5">
+                              Type: <strong>{dr.request_type}</strong>{dr.institution_name ? ` · ${dr.institution_name}` : ''}{dr.role_description ? ` · ${dr.role_description}` : ''}
+                            </p>
+                          </div>
+                          <PastelBadge tone={dr.status === 'completed' ? 'mint' : dr.status === 'received' ? 'blue' : 'cream'}>{dr.status.replace('_', ' ')}</PastelBadge>
+                        </div>
+                        <p className="text-xs text-slate-700 whitespace-pre-wrap">{dr.details}</p>
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <select name="status" defaultValue={dr.status} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <option value="received">Received</option>
+                            <option value="verifying_identity">Verifying Identity</option>
+                            <option value="in_review">In Review</option>
+                            <option value="completed">Completed</option>
+                            <option value="denied_retention">Denied (Legal Retention)</option>
+                            <option value="withdrawn">Withdrawn</option>
+                          </select>
+                          <input
+                            name="notes"
+                            defaultValue={dr.notes || ''}
+                            placeholder="Resolution / verification notes…"
+                            className="flex-1 min-w-[180px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                          />
+                          <button type="submit" className="outline-button" disabled={busy}>
+                            <Save size={12} /> Save
+                          </button>
+                        </div>
+                      </form>
                     ))}
                   </div>
                 )}
