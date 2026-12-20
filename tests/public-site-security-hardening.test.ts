@@ -193,3 +193,28 @@ test('runtime HTTP 500 hardening: proxy, Supabase env guard, health check, and e
     assert.ok(content.length > 150, `${rel} should be implemented`)
   }
 })
+
+test('auth error classification distinguishes config, credentials, unconfirmed, disabled, and network errors', () => {
+  const helper = read('lib/supabase/auth-errors.ts')
+  assert.match(helper, /invalid_credentials/)
+  assert.match(helper, /email_not_confirmed/)
+  assert.match(helper, /user_banned/)
+  assert.match(helper, /status === 429/)
+  assert.match(helper, /status >= 500/)
+  assert.match(helper, /AuthRetryableFetchError/)
+  assert.match(helper, /SupabaseConfigError/)
+  assert.match(helper, /Failed to fetch|fetch\|network/)
+
+  const envHelper = read('lib/supabase/env.ts')
+  assert.match(envHelper, /NEXT_PUBLIC_SUPABASE_ANON_KEY/)
+  assert.match(envHelper, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/)
+  assert.match(envHelper, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY/)
+
+  const modal = read('components/public/sign-in-modal.tsx')
+  assert.match(modal, /mapSupabaseAuthError\(signErr\)/)
+  assert.match(modal, /classifyThrownAuthError\(err\)/)
+
+  const workspace = read('components/college-workspace.tsx')
+  assert.match(workspace, /mapSupabaseAuthError\(signErr\)/)
+  assert.match(workspace, /classifyThrownAuthError\(err\)/)
+})

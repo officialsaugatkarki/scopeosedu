@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, GraduationCap, ShieldCheck, X } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
+import { classifyThrownAuthError, mapSupabaseAuthError } from '@/lib/supabase/auth-errors'
 
 export function SignInModal({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('')
@@ -73,15 +74,7 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ event: 'login_failed', email: email.trim() }),
           }).catch(() => {})
-          setError(
-            signErr.code === 'email_not_confirmed'
-              ? 'Please confirm your email address before signing in.'
-              : signErr.status === 429
-                ? 'Too many attempts. Please wait and try again.'
-                : signErr.code === 'invalid_credentials'
-                  ? 'Invalid email or password.'
-                  : 'Unable to sign in. Please try again.'
-          )
+          setError(mapSupabaseAuthError(signErr))
         } else {
           const { data: aal } = await client.auth.mfa.getAuthenticatorAssuranceLevel()
           if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
@@ -102,8 +95,8 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
           window.location.reload()
         }
       }
-    } catch {
-      setError('Unable to connect. Please try again.')
+    } catch (err) {
+      setError(classifyThrownAuthError(err))
     } finally {
       setBusy(false)
     }

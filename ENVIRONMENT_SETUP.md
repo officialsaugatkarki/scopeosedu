@@ -4,8 +4,8 @@
 
 | Variable | Scope | Required | Description |
 | --- | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Public / Server | Yes | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public / Server | Yes | Supabase publishable/anon key |
+| `NEXT_PUBLIC_SUPABASE_URL` | Public / Server | Yes | Supabase project URL (`https://<project-ref>.supabase.co`) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public / Server | Yes* | Supabase anon/publishable key (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY` are also accepted) |
 | `SUPABASE_URL` | Server-only | Yes | Supabase project URL for server admin calls |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only | Required for admin user invitations & unauth login-failure audit logs | Supabase secret service-role key (never prefix with `NEXT_PUBLIC_`) |
 

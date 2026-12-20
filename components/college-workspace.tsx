@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
+import { classifyThrownAuthError, mapSupabaseAuthError } from '@/lib/supabase/auth-errors'
 import { AdmissionsRegister, type Admission } from '@/components/admissions-register'
 import { LibraryWorkspace, StudentsWorkspace, type Student, type Book, type Copy, type Loan } from '@/components/library-workspace'
 import { AttendanceWorkspace, FeesWorkspace, type Attendance, type FeeCharge, type FeePayment } from '@/components/attendance-fees'
@@ -285,15 +286,7 @@ function SignIn({ onClose }: { onClose: () => void }) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ event: 'login_failed', email: email.trim() }),
           }).catch(() => {})
-          setError(
-            signErr.code === 'email_not_confirmed'
-              ? 'Please confirm your email address before signing in.'
-              : signErr.status === 429
-                ? 'Too many attempts. Please wait and try again.'
-                : signErr.code === 'invalid_credentials'
-                  ? 'Invalid email or password.'
-                  : 'Unable to sign in. Please try again.'
-          )
+          setError(mapSupabaseAuthError(signErr))
         } else {
           const { data: aal } = await client.auth.mfa.getAuthenticatorAssuranceLevel()
           if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
@@ -314,8 +307,8 @@ function SignIn({ onClose }: { onClose: () => void }) {
           window.location.reload()
         }
       }
-    } catch {
-      setError('Unable to connect. Please try again.')
+    } catch (err) {
+      setError(classifyThrownAuthError(err))
     } finally {
       setBusy(false)
     }

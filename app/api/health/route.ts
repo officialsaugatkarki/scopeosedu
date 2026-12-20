@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { tryCreateSupabaseServerClient } from '@/lib/supabase/server'
+import { getSupabasePublicEnvDiagnostics } from '@/lib/supabase/env'
 import { hasPermission } from '@/lib/rbac-shared'
 
 export async function GET(request: Request) {
@@ -8,10 +9,17 @@ export async function GET(request: Request) {
 
   const client = await tryCreateSupabaseServerClient()
   if (!client) {
+    const diag = getSupabasePublicEnvDiagnostics()
     return NextResponse.json(
       {
         status: 'misconfigured',
         supabaseConfigured: false,
+        configChecks: {
+          hasUrl: diag.hasUrl,
+          urlValid: diag.urlValid,
+          hasKey: diag.hasKey,
+          keyKind: diag.keyKind,
+        },
         authReachable: false,
         databaseConnected: false,
         timestamp: new Date().toISOString(),

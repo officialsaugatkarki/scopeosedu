@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, GraduationCap, ShieldCheck } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
+import { classifyThrownAuthError } from '@/lib/supabase/auth-errors'
 
 export default function ResetPasswordPage() {
   const router = useRouter()
@@ -38,8 +39,8 @@ export default function ResetPasswordPage() {
         }).catch(() => {})
         setDone(true)
       }
-    } catch {
-      setError('Unable to reach authentication server.')
+    } catch (err) {
+      setError(classifyThrownAuthError(err))
     } finally {
       setBusy(false)
     }
