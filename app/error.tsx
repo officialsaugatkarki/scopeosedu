@@ -16,34 +16,33 @@ export default function RouteError({
   }, [error])
 
   return (
-    <div className="min-h-screen bg-[#f6f7fa] flex items-center justify-center p-5">
-      <section className="w-full max-w-[460px] rounded-2xl border border-[#dfe5ef] bg-white p-7 text-center shadow-sm">
-        <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#fff1ee] text-[#b91c1c]">
-          <AlertTriangle size={22} />
+    <div className="min-h-screen scopeos-glass-bg flex items-center justify-center p-5">
+      <section className="glass-readable w-full max-w-[460px] rounded-[26px] p-8 text-center">
+        <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E8CDCD] bg-[#F9EFEF] text-[#7D2C2C]">
+          <AlertTriangle size={22} strokeWidth={1.75} />
         </span>
-        <h1 className="mt-4 text-[22px] font-bold tracking-[-0.02em] text-[#101f38]">
+        <h1 className="mt-5 text-[28px] font-semibold leading-tight tracking-[-0.025em] text-[#17171A]">
           Something went wrong
         </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-[#4c566a]">
-          We encountered an unexpected issue while loading this page. Your data has not been
-          modified.
+        <p className="mt-2.5 text-[15px] leading-relaxed text-[#77757D]">
+          We encountered an unexpected issue while loading this page. Your institutional data has not been modified.
         </p>
         {error.digest && (
-          <p className="mt-3 font-mono text-[11.5px] text-[#687385]">
-            Reference: {error.digest}
+          <p className="mt-4 font-mono text-[12px] text-[#77757D] bg-[#EEEDEF] border border-white rounded-full py-1.5 px-3.5 inline-block">
+            Ref: {error.digest}
           </p>
         )}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
             onClick={reset}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#101f38] px-4 py-2.5 text-[13.5px] font-semibold text-white hover:bg-[#1b365d]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#17171A] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#29292D] transition-colors"
           >
-            <RotateCcw size={14} /> Try again
+            <RotateCcw size={15} /> Try again
           </button>
           <Link
             href="/"
-            className="rounded-xl border border-[#cfd7e6] bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#101f38] hover:bg-[#f0f3f8]"
+            className="rounded-full border border-white/90 bg-white/80 px-5 py-2.5 text-[14px] font-medium text-[#17171A] hover:bg-white transition-colors"
           >
             Go home
           </Link>

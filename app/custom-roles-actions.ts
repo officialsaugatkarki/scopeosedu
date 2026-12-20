@@ -246,7 +246,7 @@ export async function createStaffAccountWithInvitation(
       }
     }
   } else {
-    providerMessage = 'Invitation recorded. Configure SUPABASE_SERVICE_ROLE_KEY on the server to send activation emails.'
+    providerMessage = 'Invitation recorded. Configure server-side email invitation credentials to send activation emails.'
   }
 
   const { error } = await ctx.client.from('staff_invitations').insert({
@@ -284,6 +284,6 @@ export async function createStaffAccountWithInvitation(
     message:
       inviteStatus === 'sent'
         ? `Invitation emailed to ${email}. Account will activate once password setup is completed.`
-        : `Account invitation queued for ${email} (set SUPABASE_SERVICE_ROLE_KEY to dispatch emails).`,
+        : `Account invitation queued for ${email} (email delivery service is not configured on this server).`,
   }
 }

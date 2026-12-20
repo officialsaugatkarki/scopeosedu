@@ -71,178 +71,33 @@ export type ModuleVisualTheme = {
   tagline: string
 }
 
+const NEUTRAL_MODULE = {
+  bg: 'rgba(243, 242, 243, 0.88)',
+  fg: '#29292D',
+  border: 'rgba(255, 255, 255, 0.92)',
+  accent: '#17171A',
+}
+
 export const MODULE_VISUALS: Record<ModuleKey, ModuleVisualTheme> = {
-  Overview: {
-    key: 'Overview',
-    icon: Activity,
-    bg: '#EDF4FF',
-    fg: '#101F38',
-    border: '#D6E4FA',
-    accent: '#1E40AF',
-    tagline: 'Command Center',
-  },
-  Students: {
-    key: 'Students',
-    icon: UsersRound,
-    bg: '#EDF4FF',
-    fg: '#1E40AF',
-    border: '#D4E4FF',
-    accent: '#2563EB',
-    tagline: 'SIS & Dossiers',
-  },
-  Admissions: {
-    key: 'Admissions',
-    icon: ClipboardList,
-    bg: '#FEF7E6',
-    fg: '#92400E',
-    border: '#F6E1AE',
-    accent: '#D97706',
-    tagline: 'Intake Pipeline',
-  },
-  Attendance: {
-    key: 'Attendance',
-    icon: CalendarCheck2IconFallback(),
-    bg: '#ECFDF5',
-    fg: '#065F46',
-    border: '#C7F0DC',
-    accent: '#059669',
-    tagline: 'Daily Registers',
-  },
-  Exams: {
-    key: 'Exams',
-    icon: Award,
-    bg: '#FFF1EE',
-    fg: '#9A3412',
-    border: '#FAD4CA',
-    accent: '#DC2626',
-    tagline: 'Marksheets & GPA',
-  },
-  Assignments: {
-    key: 'Assignments',
-    icon: FileCheck2,
-    bg: '#F3F0FF',
-    fg: '#5B21B6',
-    border: '#E4DAFF',
-    accent: '#7C3AED',
-    tagline: 'Practicals & Rubrics',
-  },
-  Schedule: {
-    key: 'Schedule',
-    icon: CalendarClock,
-    bg: '#EDF4FF',
-    fg: '#1D4ED8',
-    border: '#D4E4FF',
-    accent: '#3B82F6',
-    tagline: 'Timetable Guard',
-  },
-  'Teachers & Staff': {
-    key: 'Teachers & Staff',
-    icon: Users,
-    bg: '#F1F4F9',
-    fg: '#1E3A5F',
-    border: '#DCE3EE',
-    accent: '#334E7B',
-    tagline: 'Faculty Directory',
-  },
-  Payroll: {
-    key: 'Payroll',
-    icon: Banknote,
-    bg: '#F3F0FF',
-    fg: '#5B21B6',
-    border: '#E4DAFF',
-    accent: '#6D28D9',
-    tagline: 'Disbursements',
-  },
-  'Fees & Payments': {
-    key: 'Fees & Payments',
-    icon: ReceiptText,
-    bg: '#ECFDF5',
-    fg: '#065F46',
-    border: '#C7F0DC',
-    accent: '#059669',
-    tagline: 'Billing & Receipts',
-  },
-  Accounting: {
-    key: 'Accounting',
-    icon: Landmark,
-    bg: '#EDF4FF',
-    fg: '#101F38',
-    border: '#D6E4FA',
-    accent: '#1E3A5F',
-    tagline: 'General Ledger',
-  },
-  Library: {
-    key: 'Library',
-    icon: BookOpen,
-    bg: '#FEF7E6',
-    fg: '#92400E',
-    border: '#F6E1AE',
-    accent: '#B45309',
-    tagline: 'Books & Circulation',
-  },
-  Notices: {
-    key: 'Notices',
-    icon: Bell,
-    bg: '#FFF1EE',
-    fg: '#9A3412',
-    border: '#FAD4CA',
-    accent: '#C2410C',
-    tagline: 'Circulars',
-  },
-  Messages: {
-    key: 'Messages',
-    icon: MessageSquare,
-    bg: '#F3F0FF',
-    fg: '#5B21B6',
-    border: '#E4DAFF',
-    accent: '#7C3AED',
-    tagline: 'Verified Channels',
-  },
-  Transport: {
-    key: 'Transport',
-    icon: Bus,
-    bg: '#EDF4FF',
-    fg: '#1E40AF',
-    border: '#D4E4FF',
-    accent: '#2563EB',
-    tagline: 'Fleet & Routes',
-  },
-  Hostel: {
-    key: 'Hostel',
-    icon: BedDouble,
-    bg: '#ECFDF5',
-    fg: '#065F46',
-    border: '#C7F0DC',
-    accent: '#059669',
-    tagline: 'Residence Halls',
-  },
-  Inventory: {
-    key: 'Inventory',
-    icon: Boxes,
-    bg: '#FEF7E6',
-    fg: '#92400E',
-    border: '#F6E1AE',
-    accent: '#B45309',
-    tagline: 'Asset Register',
-  },
-  Reports: {
-    key: 'Reports',
-    icon: FileBarChart,
-    bg: '#EDF4FF',
-    fg: '#101F38',
-    border: '#D6E4FA',
-    accent: '#1E40AF',
-    tagline: 'Analytics & Exports',
-  },
-  'Institution setup': {
-    key: 'Institution setup',
-    icon: Settings2,
-    bg: '#F1F4F9',
-    fg: '#101F38',
-    border: '#DCE3EE',
-    accent: '#355D91',
-    tagline: 'Governance & RBAC',
-  },
+  Overview: { key: 'Overview', icon: Activity, ...NEUTRAL_MODULE, tagline: 'Command Center' },
+  Students: { key: 'Students', icon: UsersRound, ...NEUTRAL_MODULE, tagline: 'SIS & Dossiers' },
+  Admissions: { key: 'Admissions', icon: ClipboardList, ...NEUTRAL_MODULE, tagline: 'Intake Pipeline' },
+  Attendance: { key: 'Attendance', icon: CalendarCheck2IconFallback(), ...NEUTRAL_MODULE, tagline: 'Daily Registers' },
+  Exams: { key: 'Exams', icon: Award, ...NEUTRAL_MODULE, tagline: 'Marksheets & GPA' },
+  Assignments: { key: 'Assignments', icon: FileCheck2, ...NEUTRAL_MODULE, tagline: 'Practicals & Rubrics' },
+  Schedule: { key: 'Schedule', icon: CalendarClock, ...NEUTRAL_MODULE, tagline: 'Timetable Guard' },
+  'Teachers & Staff': { key: 'Teachers & Staff', icon: Users, ...NEUTRAL_MODULE, tagline: 'Faculty Directory' },
+  Payroll: { key: 'Payroll', icon: Banknote, ...NEUTRAL_MODULE, tagline: 'Disbursements' },
+  'Fees & Payments': { key: 'Fees & Payments', icon: ReceiptText, ...NEUTRAL_MODULE, tagline: 'Billing & Receipts' },
+  Accounting: { key: 'Accounting', icon: Landmark, ...NEUTRAL_MODULE, tagline: 'General Ledger' },
+  Library: { key: 'Library', icon: BookOpen, ...NEUTRAL_MODULE, tagline: 'Books & Circulation' },
+  Notices: { key: 'Notices', icon: Bell, ...NEUTRAL_MODULE, tagline: 'Circulars' },
+  Messages: { key: 'Messages', icon: MessageSquare, ...NEUTRAL_MODULE, tagline: 'Verified Channels' },
+  Transport: { key: 'Transport', icon: Bus, ...NEUTRAL_MODULE, tagline: 'Fleet & Routes' },
+  Hostel: { key: 'Hostel', icon: BedDouble, ...NEUTRAL_MODULE, tagline: 'Residence Halls' },
+  Inventory: { key: 'Inventory', icon: Boxes, ...NEUTRAL_MODULE, tagline: 'Asset Register' },
+  Reports: { key: 'Reports', icon: FileBarChart, ...NEUTRAL_MODULE, tagline: 'Analytics & Exports' },
+  'Institution setup': { key: 'Institution setup', icon: Settings2, ...NEUTRAL_MODULE, tagline: 'Governance & RBAC' },
 }
 
 function CalendarCheck2IconFallback(): LucideIcon {
@@ -277,12 +132,12 @@ export function ModuleIcon({
         width: boxSize,
         height: boxSize,
         borderRadius: Math.max(8, Math.round(boxSize * 0.28)),
-        backgroundColor: variant === 'solid' ? '#101F38' : theme.bg,
+        backgroundColor: variant === 'solid' ? '#17171A' : theme.bg,
         color: variant === 'solid' ? '#FFFFFF' : theme.fg,
-        borderColor: variant === 'solid' ? '#101F38' : theme.border,
+        borderColor: variant === 'solid' ? '#17171A' : theme.border,
       }}
     >
-      <Icon size={size} strokeWidth={2} />
+      <Icon size={size} strokeWidth={1.65} />
     </span>
   )
 }
@@ -337,11 +192,11 @@ function resolveSignedPhotoUrl(fileId: string): Promise<string | null> {
 }
 
 const AVATAR_TONES = [
-  { bg: '#EDF4FF', fg: '#1E40AF' },
-  { bg: '#F3F0FF', fg: '#5B21B6' },
-  { bg: '#ECFDF5', fg: '#065F46' },
-  { bg: '#FEF7E6', fg: '#92400E' },
-  { bg: '#FFF1EE', fg: '#9A3412' },
+  { bg: '#EEEDEF', fg: '#29292D' },
+  { bg: '#E6E4E9', fg: '#17171A' },
+  { bg: '#F2F1F3', fg: '#44434A' },
+  { bg: '#EAE8ED', fg: '#29292D' },
+  { bg: '#DFDDE3', fg: '#17171A' },
 ]
 
 function hashTone(seed: string) {
@@ -461,7 +316,7 @@ export function SubjectIcon({ subject, size = 15 }: { subject: string; size?: nu
         : s.includes('science') || s.includes('chem') || s.includes('bio') || s.includes('phys')
           ? Sparkles
           : BookOpen
-  return <Icon size={size} className="shrink-0 text-[#1E40AF]" />
+  return <Icon size={size} className="shrink-0 text-[#29292D]" />
 }
 
 export function DepartmentIcon({ department, size = 15 }: { department?: string | null; size?: number }) {
@@ -476,7 +331,7 @@ export function DepartmentIcon({ department, size = 15 }: { department?: string 
           : d.includes('tech') || d.includes('comp') || d.includes('it')
             ? Layers
             : GraduationCap
-  return <Icon size={size} className="shrink-0 text-[#1E3A5F]" />
+  return <Icon size={size} className="shrink-0 text-[#29292D]" />
 }
 
 export function StatusIndicator({
@@ -520,7 +375,7 @@ export function ProgressBar({
   label,
   value,
   max = 100,
-  color = '#101F38',
+  color = '#17171A',
 }: {
   label?: string
   value: number
@@ -547,7 +402,7 @@ export function ProgressRing({
   percentage,
   size = 96,
   stroke = 8,
-  color = '#101F38',
+  color = '#17171A',
   label,
 }: {
   percentage: number
@@ -589,7 +444,7 @@ export function MetricVisualization({
   value,
   percentage,
   subtitle,
-  color = '#101F38',
+  color = '#17171A',
 }: {
   label: string
   value: string | number
@@ -598,13 +453,13 @@ export function MetricVisualization({
   color?: string
 }) {
   return (
-    <div className="bg-white border border-[#E6EBF2] rounded-xl p-4 flex items-center justify-between gap-4">
+    <div className="glass-panel rounded-[20px] p-4 flex items-center justify-between gap-4">
       <div className="min-w-0">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">{label}</span>
-        <strong className="block text-xl font-bold text-slate-900 tabular-nums mt-1">{value}</strong>
-        {subtitle && <span className="block text-xs text-slate-500 mt-0.5 truncate">{subtitle}</span>}
+        <span className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[#77757D] block">{label}</span>
+        <strong className="block text-[22px] font-semibold text-[#17171A] tabular-nums mt-1">{value}</strong>
+        {subtitle && <span className="block text-[13px] text-[#77757D] mt-0.5 truncate">{subtitle}</span>}
       </div>
-      <ProgressRing percentage={percentage} size={64} stroke={6} color={color} />
+      <ProgressRing percentage={percentage} size={62} stroke={6} color={color} />
     </div>
   )
 }
@@ -648,7 +503,7 @@ export function DocumentThumbnail({
   const Icon = icon
   return (
     <span
-      className="w-9 h-10 rounded-lg border border-slate-200 bg-slate-50 grid place-items-center shrink-0 text-[#101F38]"
+      className="w-9 h-10 rounded-lg border border-[#D9D7DC] bg-[#F7F6F4] grid place-items-center shrink-0 text-[#17171A]"
       title={title}
     >
       <Icon size={16} />
@@ -702,27 +557,17 @@ export function EmptyStateIllustration({
   const Icon = theme.icon
 
   return (
-    <div className="bg-white border border-[#E6EBF2] rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-3">
-      <div className="relative w-28 h-20 grid place-items-center">
-        <svg viewBox="0 0 140 90" className="w-full h-full" fill="none" aria-hidden="true">
-          <rect x="16" y="14" width="108" height="62" rx="12" fill="#F4F6FA" stroke="#DCE3EE" strokeWidth="1.5" />
-          <rect x="26" y="24" width="44" height="8" rx="4" fill="#DCE3EE" />
-          <rect x="26" y="38" width="88" height="6" rx="3" fill="#E8EDF5" />
-          <rect x="26" y="50" width="64" height="6" rx="3" fill="#E8EDF5" />
-          <circle cx="108" cy="64" r="18" fill={theme.bg} stroke={theme.border} strokeWidth="1.5" />
-        </svg>
-        <span
-          className="absolute bottom-1 right-2 w-9 h-9 rounded-xl bg-white shadow-sm border grid place-items-center"
-          style={{ color: theme.fg, borderColor: theme.border }}
-        >
-          <Icon size={18} />
-        </span>
-      </div>
+    <div className="glass-panel-soft rounded-[22px] px-6 py-10 flex flex-col items-center justify-center text-center gap-3">
+      <span
+        className="w-11 h-11 rounded-2xl bg-white/85 border border-white grid place-items-center text-[#29292D] shadow-xs"
+      >
+        <Icon size={19} strokeWidth={1.65} />
+      </span>
       <div className="max-w-md">
-        <h3 className="text-[15.5px] font-bold text-slate-900">{title}</h3>
-        <p className="text-xs text-slate-500 mt-1 leading-relaxed">{description}</p>
+        <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-[#17171A] leading-snug">{title}</h3>
+        <p className="text-[14px] text-[#77757D] mt-1 leading-relaxed">{description}</p>
       </div>
-      {action && <div className="mt-1">{action}</div>}
+      {action && <div className="mt-2">{action}</div>}
     </div>
   )
 }
@@ -748,7 +593,7 @@ export function ActivityTimeline({
           <div className="min-w-0 flex-1">
             {item.onClick ? (
               <button type="button" onClick={item.onClick} className="text-left group">
-                <strong className="block text-[12.5px] font-semibold text-slate-900 group-hover:text-[#1E40AF] truncate">
+                <strong className="block text-[13.5px] font-semibold text-[#17171A] group-hover:text-[#29292D] truncate">
                   {item.title}
                 </strong>
               </button>
@@ -784,18 +629,18 @@ export function QuickActionTile({
     <button
       type="button"
       onClick={onClick}
-      className="bg-white border border-[#E6EBF2] rounded-xl p-3.5 text-left hover:border-[#101F38]/35 hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2.5 shadow-xs group"
+      className="glass-panel rounded-[20px] p-4 text-left hover:bg-white/88 transition-all flex flex-col justify-between gap-2.5 group"
     >
       <div className="flex items-start justify-between gap-2 w-full">
-        <ModuleIcon module={module} size={16} />
-        <span className="text-[11px] font-semibold text-slate-400 group-hover:text-[#101F38] inline-flex items-center gap-0.5">
+        <ModuleIcon module={module} size={15} />
+        <span className="text-[11.5px] font-medium text-[#8B8990] group-hover:text-[#17171A] inline-flex items-center gap-0.5 transition-colors">
           Open <ArrowRight size={11} />
         </span>
       </div>
       <div>
-        <strong className="block text-lg font-bold text-slate-900 tabular-nums leading-tight">{metric}</strong>
-        <span className="block text-[12.5px] font-semibold text-slate-800 mt-0.5 truncate">{title}</span>
-        <span className="block text-[11px] text-slate-500 truncate">{subtitle}</span>
+        <strong className="block text-[20px] font-semibold text-[#171717] tabular-nums leading-tight">{metric}</strong>
+        <span className="block text-[12.5px] font-medium text-[#373737] mt-0.5 truncate">{title}</span>
+        <span className="block text-[11.5px] text-[#777777] truncate">{subtitle}</span>
       </div>
       {progressPct !== undefined && (
         <div className="h-1 w-full rounded-full bg-slate-100 overflow-hidden">
@@ -825,7 +670,7 @@ export function DashboardWidget({
   className?: string
 }) {
   return (
-    <section className={`bg-white border border-[#E6EBF2] rounded-2xl p-5 flex flex-col gap-4 ${className}`}>
+    <section className={`glass-panel rounded-[22px] p-5 sm:p-6 flex flex-col gap-4 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           {module && <ModuleIcon module={module} size={15} />}

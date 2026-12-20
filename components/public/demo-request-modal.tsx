@@ -52,31 +52,31 @@ export function DemoRequestModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1829]/60 p-4 backdrop-blur-[2px]"
+      className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="demo-modal-title"
-        className="relative max-h-[92vh] w-full max-w-[540px] overflow-y-auto rounded-2xl border border-[#dfe5ef] bg-white p-7 shadow-2xl"
+        className="admission-dialog relative max-h-[92vh] w-full max-w-[540px] overflow-y-auto bg-white p-8"
         onClick={e => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close request dialog"
-          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5f6b7e] hover:bg-[#f0f3f8] hover:text-[#101f38]"
+          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-md text-[#77757D] hover:bg-[#F3F1EC] hover:text-[#17171A] transition-colors"
         >
-          <X size={18} />
+          <X size={16} />
         </button>
 
-        <p className="text-[11px] font-semibold tracking-[0.09em] text-[#355d91] uppercase">
-          ScopeOS · Institutional Inquiry
+        <p className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#77757D] uppercase">
+          Institutional Inquiry
         </p>
         <h2
           id="demo-modal-title"
-          className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#101f38]"
+          className="mt-1.5 font-serif text-[32px] font-normal leading-tight tracking-[-0.02em] text-[#17171A]"
         >
           {requestType === 'demo'
             ? 'Request a guided demo'
@@ -84,34 +84,31 @@ export function DemoRequestModal({
               ? 'Request custom pricing'
               : 'Contact ScopeOS'}
         </h2>
-        <p className="mt-1 text-[13.5px] leading-relaxed text-[#5f6b7e]">
-          Tell us about your institution. ScopeOS provisions every institutional workspace directly
-          after verification—there is no automated self-service institution signup.
+        <p className="mt-2 text-[13.5px] leading-relaxed text-[#77757D]">
+          Tell us about your institution. ScopeOS provisions every workspace directly after verification.
         </p>
 
         {submitted ? (
-          <div className="mt-6 rounded-xl border border-[#c6f0dc] bg-[#ecfdf5] p-5 text-[#065f46]">
+          <div className="mt-6 rounded-xl border border-[#D2E5DC] bg-[#F1F7F4] p-5 text-[#1E6347]">
             <div className="flex items-start gap-3">
-              <CheckCircle2 size={20} className="mt-0.5 shrink-0" />
+              <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
               <div>
-                <p className="text-[14px] font-bold">Request received</p>
+                <p className="text-[14px] font-semibold">Request received</p>
                 <p className="mt-1 text-[13px] leading-relaxed">
-                  Thank you for reaching out to ScopeOS. Our team will review your institutional details
-                  and respond to the email address you provided.
+                  Thank you for reaching out to ScopeOS. Our team will review your institutional details and respond to the email address you provided.
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="mt-4 rounded-xl bg-[#101f38] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1b365d]"
+              className="mt-4 rounded-full bg-[#17171A] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#29292D]"
             >
               Done
             </button>
           </div>
         ) : (
-          <form onSubmit={onSubmit} className="mt-5 space-y-3.5">
-            {/* Honeypot */}
+          <form onSubmit={onSubmit} className="mt-6 space-y-4">
             <input
               type="text"
               name="website_url"
@@ -121,7 +118,7 @@ export function DemoRequestModal({
               aria-hidden="true"
             />
 
-            <div className="flex gap-2 rounded-xl bg-[#f0f3f8] p-1">
+            <div className="flex gap-1 rounded-lg bg-[#F3F1EC] border border-[#D9D7DC] p-1">
               {[
                 { id: 'demo', label: 'Request Demo' },
                 { id: 'sales', label: 'Pricing Quote' },
@@ -131,10 +128,10 @@ export function DemoRequestModal({
                   key={opt.id}
                   type="button"
                   onClick={() => setRequestType(opt.id as 'demo' | 'contact' | 'sales')}
-                  className={`flex-1 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold transition ${
+                  className={`flex-1 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-all ${
                     requestType === opt.id
-                      ? 'bg-white text-[#101f38] shadow-sm'
-                      : 'text-[#5f6b7e] hover:text-[#101f38]'
+                      ? 'bg-white text-[#17171A] shadow-xs'
+                      : 'text-[#77757D] hover:text-[#17171A]'
                   }`}
                 >
                   {opt.label}
@@ -142,9 +139,9 @@ export function DemoRequestModal({
               ))}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
-                <label htmlFor="req-name" className="mb-1 block text-[12px] font-semibold text-[#2d3748]">
+                <label htmlFor="req-name" className="mb-1.5 block text-[12px] font-medium text-[#373737]">
                   Full name *
                 </label>
                 <input
@@ -153,11 +150,11 @@ export function DemoRequestModal({
                   required
                   maxLength={120}
                   placeholder="Your name"
-                  className="w-full rounded-xl border border-[#cfd7e6] px-3 py-2 text-[13.5px] text-[#101f38]"
+                  className="w-full rounded-lg border border-[#D9D7DC] px-3 py-2 text-[13.5px] text-[#17171A] focus:border-[#29292D] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="req-email" className="mb-1 block text-[12px] font-semibold text-[#2d3748]">
+                <label htmlFor="req-email" className="mb-1.5 block text-[12px] font-medium text-[#373737]">
                   Work email *
                 </label>
                 <input
@@ -167,14 +164,14 @@ export function DemoRequestModal({
                   required
                   maxLength={254}
                   placeholder="you@institution.edu"
-                  className="w-full rounded-xl border border-[#cfd7e6] px-3 py-2 text-[13.5px] text-[#101f38]"
+                  className="w-full rounded-lg border border-[#D9D7DC] px-3 py-2 text-[13.5px] text-[#17171A] focus:border-[#29292D] focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
-                <label htmlFor="req-inst" className="mb-1 block text-[12px] font-semibold text-[#2d3748]">
+                <label htmlFor="req-inst" className="mb-1.5 block text-[12px] font-medium text-[#373737]">
                   Institution name
                 </label>
                 <input
@@ -182,18 +179,18 @@ export function DemoRequestModal({
                   name="institution_name"
                   maxLength={160}
                   placeholder="School or college name"
-                  className="w-full rounded-xl border border-[#cfd7e6] px-3 py-2 text-[13.5px] text-[#101f38]"
+                  className="w-full rounded-lg border border-[#D9D7DC] px-3 py-2 text-[13.5px] text-[#17171A] focus:border-[#29292D] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="req-type" className="mb-1 block text-[12px] font-semibold text-[#2d3748]">
+                <label htmlFor="req-type" className="mb-1.5 block text-[12px] font-medium text-[#373737]">
                   Institution type
                 </label>
                 <select
                   id="req-type"
                   name="institution_type"
                   defaultValue=""
-                  className="w-full rounded-xl border border-[#cfd7e6] bg-white px-3 py-2 text-[13.5px] text-[#101f38]"
+                  className="w-full rounded-lg border border-[#D9D7DC] bg-white px-3 py-2 text-[13.5px] text-[#17171A] focus:border-[#29292D] focus:outline-none"
                 >
                   <option value="">Select type…</option>
                   <option value="school">School (K–12)</option>
@@ -206,9 +203,9 @@ export function DemoRequestModal({
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3.5 sm:grid-cols-3">
               <div>
-                <label htmlFor="req-phone" className="mb-1 block text-[12px] font-semibold text-[#2d3748]">
+                <label htmlFor="req-phone" className="mb-1.5 block text-[12px] font-medium text-[#373737]">
                   Phone (optional)
                 </label>
                 <input
@@ -216,11 +213,11 @@ export function DemoRequestModal({
                   name="phone"
                   maxLength={40}
                   placeholder="+977 ..."
-                  className="w-full rounded-xl border border-[#cfd7e6] px-3 py-2 text-[13.5px] text-[#101f38]"
+                  className="w-full rounded-lg border border-[#D9D7DC] px-3 py-2 text-[13.5px] text-[#17171A] focus:border-[#29292D] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="req-country" className="mb-1 block text-[12px] font-semibold text-[#2d3748]">
+                <label htmlFor="req-country" className="mb-1.5 block text-[12px] font-medium text-[#373737]">
                   Country
                 </label>
                 <input
@@ -228,11 +225,11 @@ export function DemoRequestModal({
                   name="country"
                   maxLength={80}
                   placeholder="e.g. Nepal"
-                  className="w-full rounded-xl border border-[#cfd7e6] px-3 py-2 text-[13.5px] text-[#101f38]"
+                  className="w-full rounded-lg border border-[#D9D7DC] px-3 py-2 text-[13.5px] text-[#17171A] focus:border-[#29292D] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="req-students" className="mb-1 block text-[12px] font-semibold text-[#2d3748]">
+                <label htmlFor="req-students" className="mb-1.5 block text-[12px] font-medium text-[#373737]">
                   Est. students
                 </label>
                 <input
@@ -242,13 +239,13 @@ export function DemoRequestModal({
                   min={0}
                   max={10000000}
                   placeholder="e.g. 500"
-                  className="w-full rounded-xl border border-[#cfd7e6] px-3 py-2 text-[13.5px] text-[#101f38]"
+                  className="w-full rounded-lg border border-[#D9D7DC] px-3 py-2 text-[13.5px] text-[#17171A] focus:border-[#29292D] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="req-message" className="mb-1 block text-[12px] font-semibold text-[#2d3748]">
+              <label htmlFor="req-message" className="mb-1.5 block text-[12px] font-medium text-[#373737]">
                 How can we help?
               </label>
               <textarea
@@ -257,14 +254,14 @@ export function DemoRequestModal({
                 rows={3}
                 maxLength={2500}
                 placeholder="Share your academic structure, departments, or questions…"
-                className="w-full rounded-xl border border-[#cfd7e6] px-3 py-2 text-[13.5px] text-[#101f38]"
+                className="w-full rounded-lg border border-[#D9D7DC] px-3 py-2 text-[13.5px] text-[#17171A] focus:border-[#29292D] focus:outline-none"
               />
             </div>
 
             {error && (
               <p
                 role="alert"
-                className="rounded-lg border border-[#f7c8c0] bg-[#fff1ee] px-3 py-2 text-[12.5px] text-[#b91c1c]"
+                className="rounded-lg border border-[#EBD1D1] bg-[#FBF2F2] px-3 py-2 text-[12.5px] text-[#8E2E2E]"
               >
                 {error}
               </p>
@@ -273,9 +270,9 @@ export function DemoRequestModal({
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#101f38] px-4 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#1b365d] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#17171A] px-4 py-2.5 text-[13.5px] font-medium text-white transition-colors hover:bg-[#29292D] disabled:opacity-60"
             >
-              <Send size={15} /> {busy ? 'Sending…' : 'Submit inquiry'}
+              <Send size={14} /> {busy ? 'Sending…' : 'Submit inquiry'}
             </button>
           </form>
         )}

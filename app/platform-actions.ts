@@ -473,7 +473,7 @@ export async function onboardInstitutionComplete(
         designation: adminDesignation,
         base_role: 'admin',
         status: 'pending',
-        provider_message: 'Configure SUPABASE_SERVICE_ROLE_KEY to dispatch invitation email.',
+        provider_message: 'Server-side email invitation service is not configured.',
         invited_by: ctx.userId,
       })
     }
@@ -498,7 +498,7 @@ export async function onboardInstitutionComplete(
     message:
       adminInviteStatus === 'sent'
         ? `Provisioned "${instName}", assigned ${planName}, and emailed initial admin invitation.`
-        : `Provisioned "${instName}" and assigned ${planName}. Initial admin invitation is queued (set SUPABASE_SERVICE_ROLE_KEY to dispatch emails).`,
+        : `Provisioned "${instName}" and assigned ${planName}. Initial admin invitation is queued (email delivery is not configured on this server).`,
   }
 }
 
@@ -605,7 +605,7 @@ export async function provisionInitialCollegeAdmin(
 
   const admin = createSupabaseAdminClient()
   if (!admin) {
-    return { error: 'Initial administrator email invitations require SUPABASE_SERVICE_ROLE_KEY in server environment variables.' }
+    return { error: 'Initial administrator email invitations require the server-side invitation service to be configured.' }
   }
 
   const { data: invited, error: invErr } = await admin.auth.admin.inviteUserByEmail(email, {

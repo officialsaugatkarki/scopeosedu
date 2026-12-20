@@ -6,12 +6,12 @@ import { ChevronRight } from 'lucide-react'
 export type PastelTone = 'blue' | 'lavender' | 'mint' | 'cream' | 'peach' | 'slate'
 
 const TONE_MAP: Record<PastelTone, { bg: string; fg: string; border: string }> = {
-  blue: { bg: '#EDF4FF', fg: '#1E40AF', border: '#D4E4FF' },
-  lavender: { bg: '#F3F0FF', fg: '#5B21B6', border: '#E4DAFF' },
-  mint: { bg: '#ECFDF5', fg: '#065F46', border: '#C7F0DC' },
-  cream: { bg: '#FEF7E6', fg: '#92400E', border: '#F6E1AE' },
-  peach: { bg: '#FFF1EE', fg: '#9A3412', border: '#FAD4CA' },
-  slate: { bg: '#F1F4F9', fg: '#3E495E', border: '#DCE3EE' },
+  blue: { bg: 'rgba(255,255,255,0.78)', fg: '#29292D', border: 'rgba(217,215,220,0.9)' },
+  lavender: { bg: 'rgba(238,237,239,0.85)', fg: '#29292D', border: 'rgba(217,215,220,0.8)' },
+  mint: { bg: 'rgba(239,245,241,0.9)', fg: '#23533C', border: 'rgba(205,224,212,0.9)' },
+  cream: { bg: 'rgba(248,244,235,0.9)', fg: '#7A5416', border: 'rgba(232,218,192,0.9)' },
+  peach: { bg: 'rgba(249,239,239,0.9)', fg: '#7D2C2C', border: 'rgba(232,205,205,0.9)' },
+  slate: { bg: 'rgba(243,242,243,0.88)', fg: '#29292D', border: 'rgba(255,255,255,0.9)' },
 }
 
 export function PastelBadge({
@@ -52,19 +52,19 @@ export function PageHeader({
             ))}
           </nav>
         )}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="saas-page-title">{title}</h1>
           {badge}
         </div>
         {subtitle && <p className="saas-page-subtitle">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>}
     </header>
   )
 }
 
 /**
- * Full-bleed dark-navy executive telemetry band (replaces 4 generic white stat boxes on key modules).
+ * Obsidian high-contrast executive band (used sparingly per 05_Design_System.svg).
  */
 export function NavyHeroBand({
   eyebrow,
@@ -103,7 +103,7 @@ export function NavyHeroBand({
 }
 
 /**
- * Single hairline-divided inline KPI strip (open editorial look, zero boxed card clutter).
+ * Single frosted glass inline KPI strip with hairline dividers.
  */
 export function HairlineStatStrip({
   items,
@@ -119,7 +119,7 @@ export function HairlineStatStrip({
             key={item.label}
             type={item.onClick ? 'button' : undefined}
             onClick={item.onClick}
-            className={`hairline-stat-cell ${item.onClick ? 'cursor-pointer hover:bg-slate-50/80' : ''}`}
+            className={`hairline-stat-cell ${item.onClick ? 'cursor-pointer hover:bg-white/50 transition-colors' : ''}`}
           >
             <span className="hairline-stat-label">{item.label}</span>
             <strong className="hairline-stat-val tabular-nums">{item.value}</strong>
@@ -136,7 +136,7 @@ export function StatMetricTile({
   value,
   hint,
   icon,
-  tone = 'blue',
+  tone = 'slate',
   onClick,
 }: {
   label: string
@@ -152,20 +152,22 @@ export function StatMetricTile({
     <Tag
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`saas-card p-3.5 flex items-center justify-between gap-3 text-left ${onClick ? 'cursor-pointer hover:border-slate-300' : ''}`}
+      className={`glass-panel rounded-[20px] p-5 flex items-start justify-between gap-3 text-left transition-all ${
+        onClick ? 'cursor-pointer hover:-translate-y-0.5 hover:bg-white/85' : ''
+      }`}
     >
       <div className="min-w-0">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+        <span className="text-[11.5px] font-semibold uppercase tracking-[0.09em] text-[#77757D] block">
           {label}
         </span>
-        <strong className="mt-1 block text-xl font-bold tracking-tight text-slate-900 tabular-nums">
+        <strong className="mt-2 block text-[26px] font-semibold tracking-[-0.03em] text-[#17171A] tabular-nums leading-tight">
           {value}
         </strong>
-        {hint && <span className="mt-0.5 block text-[11.5px] text-slate-500 truncate">{hint}</span>}
+        {hint && <span className="mt-1.5 block text-[13px] text-[#77757D] truncate">{hint}</span>}
       </div>
       {icon && (
         <span
-          className="w-9 h-9 rounded-lg grid place-items-center shrink-0 border"
+          className="w-10 h-10 rounded-xl grid place-items-center shrink-0 border"
           style={{
             backgroundColor: palette.bg,
             color: palette.fg,
@@ -183,7 +185,7 @@ export function FolderTile({
   title,
   meta,
   icon,
-  tone = 'blue',
+  tone = 'slate',
   active = false,
   badge,
   onClick,
@@ -214,11 +216,11 @@ export function FolderTile({
         >
           {icon}
         </span>
-        {badge && <PastelBadge tone={tone}>{badge}</PastelBadge>}
+        {badge && <PastelBadge tone="slate">{badge}</PastelBadge>}
       </div>
       <div>
-        <strong className="block text-[13.5px] font-semibold text-slate-900">{title}</strong>
-        <span className="mt-0.5 block text-[12px] text-slate-500">{meta}</span>
+        <strong className="block text-[15px] font-semibold text-[#17171A]">{title}</strong>
+        <span className="mt-0.5 block text-[13px] text-[#77757D]">{meta}</span>
       </div>
     </button>
   )
@@ -251,8 +253,8 @@ export function SegmentedTabs<T extends string>({
             <span>{tab.label}</span>
             {tab.count !== undefined && (
               <span
-                className={`px-1.5 py-0.5 rounded-full text-[11px] tabular-nums ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                className={`px-2 py-0.5 rounded-full text-[11.5px] font-medium tabular-nums ${
+                  isActive ? 'bg-[#17171A] text-white' : 'bg-[#EEEDEF] text-[#5D5B62]'
                 }`}
               >
                 {tab.count}
@@ -284,58 +286,71 @@ export function ProgressRingCard({
   const strokeOffset = circumference - (clamped / 100) * circumference
 
   return (
-    <section className="saas-card p-5 flex flex-col gap-4">
+    <section className="glass-panel rounded-[22px] p-6 flex flex-col gap-5">
       <div>
-        <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
-        {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+        <h3 className="text-[17px] font-semibold tracking-[-0.015em] text-[#17171A]">{title}</h3>
+        {subtitle && <p className="text-[13px] text-[#77757D] mt-0.5">{subtitle}</p>}
       </div>
 
       <div className="flex items-center justify-center py-1">
-        <div className="relative w-32 h-32">
+        <div className="relative w-36 h-36">
           <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
             <circle
               cx="60"
               cy="60"
               r={radius}
               fill="none"
-              stroke="#EDF1F7"
-              strokeWidth="9"
+              stroke="#E4E2E6"
+              strokeWidth="12"
             />
             <circle
               cx="60"
               cy="60"
               r={radius}
               fill="none"
-              stroke="#101F38"
-              strokeWidth="9"
+              stroke="#29292D"
+              strokeWidth="12"
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={strokeOffset}
+              style={{ transition: 'stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1)' }}
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="text-2xl font-bold text-slate-900 tabular-nums">{clamped}%</span>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            <span className="text-[24px] font-semibold tracking-[-0.02em] text-[#17171A] tabular-nums leading-none">
+              {clamped}%
+            </span>
+            <span className="text-[11px] font-medium text-[#77757D] mt-1">
               {primaryLabel}
             </span>
           </div>
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 pt-3 border-t border-[#DEDDE0]/70">
         {breakdown.map(item => {
-          const pal = TONE_MAP[item.tone]
+          const barColor =
+            item.tone === 'mint'
+              ? '#38383D'
+              : item.tone === 'cream'
+                ? '#8F8D96'
+                : item.tone === 'peach'
+                  ? '#B5B3BA'
+                  : '#5D5B62'
           const w = Math.max(0, Math.min(100, item.value))
           return (
-            <div key={item.label} className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-700">{item.label}</span>
-                <span className="font-semibold text-slate-900 tabular-nums">{w}%</span>
+            <div key={item.label} className="space-y-1.5">
+              <div className="flex items-center justify-between text-[13px]">
+                <span className="text-[#5D5B62] flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: barColor }} />
+                  {item.label}
+                </span>
+                <span className="font-semibold text-[#17171A] tabular-nums">{w}%</span>
               </div>
-              <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+              <div className="h-1.5 rounded-full bg-[#E4E2E6] overflow-hidden">
                 <div
-                  className="h-full rounded-full transition-all"
-                  style={{ width: `${w}%`, backgroundColor: pal.fg }}
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{ width: `${w}%`, backgroundColor: barColor }}
                 />
               </div>
             </div>

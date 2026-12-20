@@ -2,20 +2,20 @@ import Link from 'next/link'
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-[#f6f7fa] flex items-center justify-center p-5">
-      <section className="w-full max-w-[440px] rounded-2xl border border-[#dfe5ef] bg-white p-8 text-center shadow-sm">
-        <p className="font-mono text-[12px] font-semibold tracking-widest text-[#355d91] uppercase">
+    <div className="min-h-screen scopeos-glass-bg flex items-center justify-center p-5">
+      <section className="glass-readable w-full max-w-[440px] rounded-[26px] p-9 text-center">
+        <p className="font-mono text-[11.5px] font-medium tracking-[0.14em] text-[#77757D] uppercase">
           404 · Not Found
         </p>
-        <h1 className="mt-2 text-[24px] font-bold tracking-[-0.02em] text-[#101f38]">
+        <h1 className="mt-3 text-[34px] font-semibold leading-none tracking-[-0.03em] text-[#17171A]">
           Page not found
         </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-[#4c566a]">
+        <p className="mt-3 text-[15px] leading-relaxed text-[#77757D]">
           The page you requested does not exist or may have been moved.
         </p>
         <Link
           href="/"
-          className="mt-6 inline-flex items-center justify-center rounded-xl bg-[#101f38] px-5 py-2.5 text-[13.5px] font-semibold text-white hover:bg-[#1b365d]"
+          className="mt-7 inline-flex items-center justify-center rounded-full bg-[#17171A] px-6 py-2.5 text-[14px] font-semibold text-white hover:bg-[#29292D] transition-colors"
         >
           Return to ScopeOS
         </Link>

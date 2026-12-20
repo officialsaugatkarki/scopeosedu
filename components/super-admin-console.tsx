@@ -317,7 +317,7 @@ export function SuperAdminConsole({
                       type="button"
                       onClick={() => setDateFilter(f)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${
-                        dateFilter === f ? 'bg-[#101F38] text-white border-[#101F38]' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        dateFilter === f ? 'bg-[#17171A] text-white border-[#17171A]' : 'bg-white text-[#555555] border-[#D9D7DC] hover:bg-[#F7F6F4]'
                       }`}
                     >
                       {f === 'all' ? 'All Time' : f}
@@ -409,7 +409,7 @@ export function SuperAdminConsole({
                             <span className="font-mono font-semibold text-slate-900">{formatCurrencyMinor(row.total, defaultCurrency)}</span>
                           </div>
                           <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div className="h-full bg-[#101F38] rounded-full" style={{ width: `${Math.max(4, Math.round((row.total / maxRev) * 100))}%` }} />
+                            <div className="h-full bg-[#17171A] rounded-full" style={{ width: `${Math.max(4, Math.round((row.total / maxRev) * 100))}%` }} />
                           </div>
                         </div>
                       ))}
@@ -537,7 +537,7 @@ export function SuperAdminConsole({
                     <span
                       key={label}
                       className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                        wizardStep === idx + 1 ? 'bg-[#101F38] text-white' : wizardStep > idx + 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
+                        wizardStep === idx + 1 ? 'bg-[#17171A] text-white' : wizardStep > idx + 1 ? 'bg-[#EFF5F1] text-[#23533C] border border-[#CDE0D4]' : 'bg-[#EEEDEF] text-[#777777]'
                       }`}
                     >
                       {label}
@@ -703,12 +703,12 @@ export function SuperAdminConsole({
               )}
 
               {wizardStep === 5 && wizardResult && (
-                <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+                <div className="p-5 rounded-xl bg-[#EFF5F1] border border-[#CDE0D4] space-y-2">
                   <strong className="text-emerald-900 flex items-center gap-2 text-base">
                     <CheckCircle2 size={18} /> Institution Provisioned Successfully
                   </strong>
                   <p className="text-xs text-emerald-800">
-                    Tenant ID: <code className="font-mono">{wizardResult.institutionId}</code> · Admin Invitation: <strong>{wizardResult.status === 'sent' ? 'Email dispatched' : 'Queued (requires SUPABASE_SERVICE_ROLE_KEY)'}</strong>
+                    Tenant ID: <code className="font-mono">{wizardResult.institutionId}</code> · Admin Invitation: <strong>{wizardResult.status === 'sent' ? 'Email dispatched' : 'Queued (email delivery not configured on server)'}</strong>
                     {wizardResult.invoiceNumber ? ` · Initial Invoice: ${wizardResult.invoiceNumber}` : ''}
                   </p>
                   <button
@@ -1379,7 +1379,7 @@ export function SuperAdminConsole({
                 <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Server Invitations</span>
                   <strong className="block text-lg text-slate-900 mt-1">{health ? (health.serviceRoleConfigured ? 'Configured' : 'Key Missing') : 'Check'}</strong>
-                  <small className="text-xs text-slate-500">SUPABASE_SERVICE_ROLE_KEY</small>
+                  <small className="text-xs text-[#77757D]">Server-side email invitation service</small>
                 </div>
               </div>
               {commercial.deliveryLogs.length > 0 && (

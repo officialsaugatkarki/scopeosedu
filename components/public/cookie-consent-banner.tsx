@@ -70,19 +70,18 @@ export function CookieConsentManager() {
       {mounted && bannerOpen ? (
         <aside
           aria-label="Cookie preferences"
-          className="fixed bottom-4 left-4 right-4 z-40 mx-auto max-w-[760px] rounded-2xl border border-[#cfd7e6] bg-white p-5 shadow-2xl"
+          className="fixed bottom-4 left-4 right-4 z-40 mx-auto max-w-[760px] glass-readable rounded-[22px] p-5"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ecf2fa] text-[#1b365d]">
-                <Cookie size={18} />
+              <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white bg-[#EEEDEF] text-[#17171A]">
+                <Cookie size={15} strokeWidth={1.6} />
               </span>
               <div>
-                <h2 className="text-[14.5px] font-bold text-[#101f38]">Cookie &amp; privacy preferences</h2>
-                <p className="mt-1 text-[13px] leading-relaxed text-[#4c566a]">
-                  ScopeOS uses essential cookies strictly required for authentication, session security,
-                  and keeping you signed in. Optional aggregated analytics remain off unless you opt in.{' '}
-                  <Link href="/legal/cookies" className="font-semibold text-[#1b365d] underline">
+                <h2 className="text-[13.5px] font-semibold text-[#17171A]">Cookie &amp; privacy preferences</h2>
+                <p className="mt-1 text-[12.5px] leading-relaxed text-[#77757D]">
+                  ScopeOS uses essential cookies strictly required for authentication and session security. Optional aggregated analytics remain off unless you opt in.{' '}
+                  <Link href="/legal/cookies" className="font-medium text-[#17171A] underline">
                     Read our Cookie Policy
                   </Link>
                   .
@@ -97,38 +96,38 @@ export function CookieConsentManager() {
                   setBannerOpen(false)
                   setCustomizing(false)
                 }}
-                className="rounded-lg p-1.5 text-[#5f6b7e] hover:bg-[#f0f3f8]"
+                className="rounded-md p-1.5 text-[#77757D] hover:bg-[#F3F1EC]"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             ) : null}
           </div>
 
           {customizing && (
-            <div className="mt-4 space-y-2.5 rounded-xl border border-[#e7ecf3] bg-[#f8f9fc] p-3.5">
+            <div className="mt-4 space-y-2.5 rounded-lg border border-[#E9E7E1] bg-[#FBFAF8] p-3.5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[13px] font-semibold text-[#101f38]">Essential session cookies</p>
-                  <p className="text-[12px] text-[#5f6b7e]">
-                    Required for secure sign-in, session refresh, and CSRF protection. Always active.
+                  <p className="text-[12.5px] font-medium text-[#17171A]">Essential session cookies</p>
+                  <p className="text-[11.5px] text-[#77757D]">
+                    Required for secure sign-in, session refresh, and CSRF protection.
                   </p>
                 </div>
-                <span className="rounded-full bg-[#e6ebf2] px-2.5 py-0.5 text-[11px] font-semibold text-[#1b365d]">
+                <span className="rounded bg-[#F3F1EC] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#373737]">
                   Always on
                 </span>
               </div>
-              <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-[#e7ecf3] pt-2.5">
+              <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-[#E9E7E1] pt-2.5">
                 <div>
-                  <p className="text-[13px] font-semibold text-[#101f38]">Aggregated usage analytics</p>
-                  <p className="text-[12px] text-[#5f6b7e]">
-                    Optional privacy-conscious page-view metrics via Vercel Analytics to improve site performance.
+                  <p className="text-[12.5px] font-medium text-[#17171A]">Aggregated usage analytics</p>
+                  <p className="text-[11.5px] text-[#77757D]">
+                    Optional privacy-conscious page-view metrics via Vercel Analytics.
                   </p>
                 </div>
                 <input
                   type="checkbox"
                   checked={analyticsDraft}
                   onChange={e => setAnalyticsDraft(e.target.checked)}
-                  className="h-4 w-4 accent-[#1b365d]"
+                  className="h-4 w-4 accent-[#17171A]"
                 />
               </label>
             </div>
@@ -139,15 +138,15 @@ export function CookieConsentManager() {
               <button
                 type="button"
                 onClick={() => setCustomizing(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#cfd7e6] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-[#1b365d] hover:bg-[#f0f3f8]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9E7E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#373737] hover:bg-[#F3F1EC]"
               >
-                <Settings2 size={14} /> Manage preferences
+                <Settings2 size={13} /> Manage preferences
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => save(analyticsDraft)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#cfd7e6] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-[#1b365d] hover:bg-[#f0f3f8]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9E7E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#373737] hover:bg-[#F3F1EC]"
               >
                 Save preferences
               </button>
@@ -155,14 +154,14 @@ export function CookieConsentManager() {
             <button
               type="button"
               onClick={() => save(false)}
-              className="rounded-xl border border-[#cfd7e6] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-[#101f38] hover:bg-[#f0f3f8]"
+              className="rounded-lg border border-[#E9E7E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#17171A] hover:bg-[#F3F1EC]"
             >
               Essential only
             </button>
             <button
               type="button"
               onClick={() => save(true)}
-              className="rounded-xl bg-[#101f38] px-3.5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#1b365d]"
+              className="rounded-full bg-[#17171A] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#29292D]"
             >
               Accept analytics
             </button>

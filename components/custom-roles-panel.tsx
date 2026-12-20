@@ -200,7 +200,7 @@ export function CustomRolesAndAccountsPanel({
               onClick={() => applyTemplate(tpl.key)}
               className={`px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold border transition-colors ${
                 templateKey === tpl.key
-                  ? 'bg-[#101F38] text-white border-[#101F38]'
+                  ? 'bg-[#17171A] text-white border-[#17171A]'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
             >

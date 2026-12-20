@@ -499,7 +499,7 @@ export function ReportsWorkspace({
       />
 
       <div className="split-workbench">
-        <aside className="bg-white border border-[#E6EBF2] rounded-2xl p-4 flex flex-col gap-2">
+        <aside className="bg-white border border-[#D9D7DC] rounded-xl p-4 flex flex-col gap-2">
           <div className="px-1 pb-2 border-b border-slate-100">
             <h2 className="text-[14px] font-bold text-slate-900">Report Ledgers</h2>
             <p className="text-[11.5px] text-slate-500">Select an institutional dataset</p>
@@ -516,7 +516,7 @@ export function ReportsWorkspace({
               type="button"
               onClick={() => setCat(item.id)}
               className={`w-full px-3 py-2.5 rounded-xl text-left transition-colors ${
-                cat === item.id ? 'bg-[#101F38] text-white' : 'hover:bg-slate-50 text-slate-800'
+                cat === item.id ? 'bg-[#17171A] text-white' : 'hover:bg-[#F7F6F4] text-[#373737]'
               }`}
             >
               <strong className="block text-[13px] font-semibold">{item.label}</strong>

@@ -620,7 +620,7 @@ export function MessagingWorkspace({
                 <>
                   <div className="saas-card p-5 flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5">
-                      <div className="w-11 h-11 rounded-2xl bg-[#101F38] text-white grid place-items-center font-bold text-sm shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-[#17171A] text-white grid place-items-center font-mono font-medium text-xs shrink-0">
                         {selectedChild.full_name.slice(0, 2).toUpperCase()}
                       </div>
                       <div>
@@ -657,7 +657,7 @@ export function MessagingWorkspace({
                         return (
                           <article key={t.staffId} className="saas-card p-5 flex flex-col gap-3.5 justify-between">
                             <div className="flex items-start gap-3">
-                              <div className="w-11 h-11 rounded-2xl bg-[#EEF2FF] text-[#1E3A8A] font-bold grid place-items-center text-sm shrink-0 border border-[#DBEAFE]">
+                              <div className="w-10 h-10 rounded-lg bg-[#EEEDEF] text-[#17171A] font-mono font-medium grid place-items-center text-xs shrink-0 border border-[#D9D7DC]">
                                 {t.fullName
                                   .split(/\s+/)
                                   .slice(0, 2)

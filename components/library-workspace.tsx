@@ -655,7 +655,7 @@ export function StudentsWorkspace({
 
           <div className="split-workbench">
             {/* Left Master Student Directory Rail */}
-            <aside className="bg-white border border-[#E6EBF2] rounded-2xl p-4 flex flex-col gap-3">
+            <aside className="bg-white border border-[#D9D7DC] rounded-xl p-4 flex flex-col gap-3">
               <div>
                 <h2 className="text-[14.5px] font-bold text-slate-900">Student Directory</h2>
                 <p className="text-[11.5px] text-slate-500">{students.length} registered · select to inspect</p>
@@ -686,13 +686,13 @@ export function StudentsWorkspace({
                         onClick={() => setSelectedId(student.id)}
                         aria-pressed={isSelected}
                         className={`w-full py-2.5 px-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left transition-colors ${
-                          isSelected ? 'bg-[#101F38] text-white' : 'hover:bg-slate-50 text-slate-900'
+                          isSelected ? 'bg-[#17171A] text-white' : 'hover:bg-[#F7F6F4] text-[#17171A]'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
                             className={`w-8 h-8 rounded-lg text-[11px] font-bold grid place-items-center shrink-0 ${
-                              isSelected ? 'bg-white/15 text-white' : 'bg-[#EDF4FF] text-[#1E40AF]'
+                              isSelected ? 'bg-white/15 text-white' : 'bg-[#EEEDEF] text-[#17171A]'
                             }`}
                           >
                             {student.full_name.split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase()}
@@ -739,7 +739,7 @@ export function StudentsWorkspace({
                             <button type="button" className="outline-button" style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', borderColor: 'rgba(255,255,255,0.2)' }} onClick={() => setDialog('note')}>
                               <Plus size={13} /> Note
                             </button>
-                            <button type="button" className="primary-button" style={{ background: '#ffffff', color: '#101F38' }} onClick={() => setDialog('promote')}>
+                            <button type="button" className="primary-button" style={{ background: '#ffffff', color: '#17171A', borderColor: '#ffffff' }} onClick={() => setDialog('promote')}>
                               Promote / Transfer
                             </button>
                           </>

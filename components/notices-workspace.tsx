@@ -554,7 +554,7 @@ export function NoticesWorkspace({
                           const isPdf = file.mime_type === 'application/pdf'
                           const url = signedUrls[file.id]
                           return (
-                            <div key={file.id} className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+                            <div key={file.id} className="border border-[#D9D7DC] rounded-xl overflow-hidden bg-white">
                               <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                   {isImage ? <FileImage size={16} className="text-blue-600 shrink-0" /> : <FileText size={16} className="text-rose-600 shrink-0" />}
@@ -665,7 +665,7 @@ export function NoticesWorkspace({
 
                 {/* Version History Drawer */}
                 {showVersions && (
-                  <section className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                  <section className="p-4 rounded-xl bg-[#F7F6F4] border border-[#D9D7DC] space-y-3">
                     <h4 className="text-sm font-bold text-slate-900">Notice Version History</h4>
                     {versions.length === 0 ? (
                       <p className="text-xs text-slate-500">No archived versions recorded yet.</p>
@@ -687,7 +687,7 @@ export function NoticesWorkspace({
 
                 {/* Admin Acknowledgement Report */}
                 {showAckReport && ackReport && (
-                  <section className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+                  <section className="p-5 rounded-xl bg-[#F7F6F4] border border-[#D9D7DC] space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <h4 className="text-sm font-bold text-slate-900">Acknowledgement Compliance Report</h4>
@@ -784,7 +784,7 @@ export function NoticesWorkspace({
                       onClick={() => setKindFilter(item.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                         kindFilter === item.id
-                          ? 'bg-[#101F38] text-white border-[#101F38]'
+                          ? 'bg-[#17171A] text-white border-[#17171A]'
                           : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                       }`}
                     >
@@ -806,7 +806,7 @@ export function NoticesWorkspace({
                         key={notice.id}
                         type="button"
                         onClick={() => setSelectedNoticeId(notice.id)}
-                        className="editorial-item-card w-full text-left hover:border-[#101F38] transition-colors"
+                        className="editorial-item-card w-full text-left hover:border-[#17171A] transition-colors"
                         style={{ background: 'var(--surface-soft)', cursor: 'pointer' }}
                       >
                         <div className="editorial-item-top flex-wrap gap-2">
@@ -847,7 +847,7 @@ export function NoticesWorkspace({
                         </div>
                         <div className="editorial-item-title mt-1.5 flex items-center justify-between gap-2">
                           <span>{notice.title}</span>
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A8A] shrink-0">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#17171A] shrink-0">
                             <Eye size={13} /> Open
                           </span>
                         </div>
@@ -868,7 +868,7 @@ export function NoticesWorkspace({
       {zoomFile && (
         <div className="modal-backdrop" onClick={() => setZoomFile(null)}>
           <section
-            className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-5xl w-[94vw] max-h-[90vh] flex flex-col overflow-hidden"
+            className="bg-white rounded-xl shadow-[0_20px_56px_rgba(21,36,59,0.18)] border border-[#D9D7DC] max-w-5xl w-[94vw] max-h-[90vh] flex flex-col overflow-hidden"
             onClick={e => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
@@ -1020,7 +1020,7 @@ export function NoticesWorkspace({
                           onClick={() => toggleAudience(aud.value)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                             active
-                              ? 'bg-[#101F38] text-white border-[#101F38]'
+                              ? 'bg-[#17171A] text-white border-[#17171A]'
                               : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                           }`}
                         >

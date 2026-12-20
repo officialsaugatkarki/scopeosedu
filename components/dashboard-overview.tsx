@@ -552,16 +552,16 @@ export function CollectionOverview({
                   >
                     <defs>
                       <linearGradient id="yetaCurveFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#0f213a" stopOpacity="0.14" />
-                        <stop offset="100%" stopColor="#0f213a" stopOpacity="0.0" />
+                        <stop offset="0%" stopColor="#29292D" stopOpacity="0.12" />
+                        <stop offset="100%" stopColor="#29292D" stopOpacity="0.0" />
                       </linearGradient>
                     </defs>
                     <path d={areaPath} fill="url(#yetaCurveFill)" />
                     <path
                       d={linePath}
                       fill="none"
-                      stroke="#1e3a5f"
-                      strokeWidth="2.4"
+                      stroke="#29292D"
+                      strokeWidth="2.2"
                       strokeLinecap="round"
                     />
                     {activePoint && (
@@ -569,12 +569,12 @@ export function CollectionOverview({
                         <circle
                           cx={activePoint.x}
                           cy={activePoint.y}
-                          r="7"
+                          r="6"
                           fill="#ffffff"
-                          stroke="#0f213a"
-                          strokeWidth="2.5"
+                          stroke="#29292D"
+                          strokeWidth="2"
                         />
-                        <circle cx={activePoint.x} cy={activePoint.y} r="3" fill="#0f213a" />
+                        <circle cx={activePoint.x} cy={activePoint.y} r="2.5" fill="#17171A" />
                       </>
                     )}
                   </svg>
@@ -978,6 +978,7 @@ export function ExecutiveDashboardCanvas({
   teacherCount,
   loans,
   copies,
+  pendingLeavesCount = 0,
   onNavigate,
   onSignIn,
 }: {
@@ -997,6 +998,7 @@ export function ExecutiveDashboardCanvas({
   teacherCount: number
   loans: Loan[]
   copies: Copy[]
+  pendingLeavesCount?: number
   onNavigate: (tab: string) => void
   onSignIn: () => void
 }) {
@@ -1038,28 +1040,52 @@ export function ExecutiveDashboardCanvas({
   const presentToday = todayAttendance.filter(a => ['present', 'late'].includes(a.status)).length
   const attendancePct = todayAttendance.length > 0 ? Math.round((presentToday / todayAttendance.length) * 100) : 0
   const publishedExams = exams.filter(e => Boolean(e.published_at)).length
+  const unpublishedExams = exams.length - publishedExams
   const openLoans = loans.filter(l => !l.returned_at).length
+  const overdueLoans = loans.filter(l => !l.returned_at && l.due_on < today).length
+  const openInvoicesCount = invoices.filter(i => i.status !== 'paid').length
+  const pendingAdmissionsCount = admissions.filter(a => !['rejected', 'confirmed'].includes(a.status)).length
 
-  const programBreakdown = Array.from(
-    activeStudents.reduce((map, s) => {
-      map.set(s.program, (map.get(s.program) ?? 0) + 1)
-      return map
-    }, new Map<string, number>())
-  )
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
+  const attentionItems = [
+    openInvoicesCount > 0 && {
+      id: 'inv',
+      title: 'Fee reconciliation',
+      detail: `Accounts · ${openInvoicesCount} open invoice${openInvoicesCount === 1 ? '' : 's'}`,
+      count: openInvoicesCount,
+      target: 'Fees & Payments',
+    },
+    pendingAdmissionsCount > 0 && {
+      id: 'adm',
+      title: 'Admission applications',
+      detail: `Admissions · ${pendingAdmissionsCount} awaiting review`,
+      count: pendingAdmissionsCount,
+      target: 'Admissions',
+    },
+    unpublishedExams > 0 && {
+      id: 'exm',
+      title: 'Unpublished examinations',
+      detail: 'Academics · Results awaiting release',
+      count: unpublishedExams,
+      target: 'Exams',
+    },
+    pendingLeavesCount > 0 && {
+      id: 'hr',
+      title: 'Staff leave requests',
+      detail: 'People · Pending review',
+      count: pendingLeavesCount,
+      target: 'Payroll',
+    },
+    overdueLoans > 0 && {
+      id: 'lib',
+      title: 'Library overdue items',
+      detail: 'Library · Follow-up required',
+      count: overdueLoans,
+      target: 'Library',
+    },
+  ].filter(Boolean) as { id: string; title: string; detail: string; count: number; target: string }[]
 
   const pendingAdmissions = admissions.filter(a => !['rejected', 'confirmed'].includes(a.status)).slice(0, 6)
-  const upcomingTimetable = timetable.filter(t => t.event_date >= today).slice(0, 4)
-
-  const quickDock = [
-    { label: 'Students', meta: `${activeStudents.length} active`, short: 'ST', tone: '#EDF4FF', fg: '#1E40AF', target: 'Students' },
-    { label: 'Admissions', meta: `${admissions.length} applications`, short: 'AD', tone: '#FEF7E6', fg: '#92400E', target: 'Admissions' },
-    { label: 'Fees & Receipts', meta: formatShortMoney(totalCollectedPaisa), short: 'NP', tone: '#ECFDF5', fg: '#065F46', target: 'Fees & Payments' },
-    { label: 'Attendance', meta: `${todayAttendance.length} marked today`, short: 'AT', tone: '#F3F0FF', fg: '#5B21B6', target: 'Attendance' },
-    { label: 'Examinations', meta: `${publishedExams}/${exams.length} published`, short: 'EX', tone: '#FFF1EE', fg: '#9A3412', target: 'Exams' },
-    { label: 'Teachers & Staff', meta: `${teacherCount} active faculty`, short: 'FC', tone: '#F1F4F9', fg: '#3E495E', target: 'Teachers & Staff' },
-  ]
+  const upcomingTimetable = timetable.filter(t => t.event_date >= today).slice(0, 5)
 
   if (!email) {
     return (
@@ -1074,7 +1100,11 @@ export function ExecutiveDashboardCanvas({
                 : 'Sign in with your administrator, principal, faculty, accounts, HR, admissions, student, guardian, or librarian credentials.'}
             </p>
           </div>
-          <button type="button" className="primary-button" style={{ background: '#ffffff', color: '#101F38' }} onClick={onSignIn}>
+          <button
+            type="button"
+            className="rounded-full bg-white px-5 py-2.5 text-[14px] font-semibold text-[#17171A] hover:bg-[#EEEDEF] transition inline-flex items-center gap-2 shrink-0"
+            onClick={onSignIn}
+          >
             Sign in to workspace <ArrowRight size={15} />
           </button>
         </div>
@@ -1084,272 +1114,277 @@ export function ExecutiveDashboardCanvas({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Row 1: Quick Capability Medallions (Ref-1 Horizontal Tile Strip) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {quickDock.map(tile => (
+      {/* Row 1: 4 Premium Glass KPI Cards (01_Admin_Overview.svg + 06_Mobile_Admin_Overview.svg) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {[
+          {
+            label: 'Enrolled students',
+            value: activeStudents.length.toLocaleString('en-NP'),
+            hint: `${admissions.length} total applications`,
+            target: 'Students',
+          },
+          {
+            label: 'Teaching staff',
+            value: teacherCount.toLocaleString('en-NP'),
+            hint: pendingLeavesCount > 0 ? `${pendingLeavesCount} pending leave reviews` : 'Active faculty directory',
+            target: 'Teachers & Staff',
+          },
+          {
+            label: 'Attendance today',
+            value: todayAttendance.length > 0 ? `${attendancePct}%` : '—',
+            hint: `${presentToday}/${todayAttendance.length} records marked`,
+            target: 'Attendance',
+          },
+          {
+            label: 'Fees collected',
+            value: `NPR ${formatShortMoney(totalCollectedPaisa)}`,
+            hint: totalBilledPaisa > 0 ? `${collectionPct}% of billed total` : 'No invoices issued yet',
+            target: 'Fees & Payments',
+          },
+        ].map(kpi => (
           <button
-            key={tile.label}
+            key={kpi.label}
             type="button"
-            onClick={() => onNavigate(tile.target)}
-            className="bg-white border border-[#E6EBF2] rounded-xl p-3.5 text-left hover:border-[#101F38]/30 hover:-translate-y-0.5 transition-all flex items-center gap-3 shadow-xs"
+            onClick={() => onNavigate(kpi.target)}
+            className="glass-panel rounded-[22px] p-5 text-left transition hover:-translate-y-0.5 hover:bg-white/88 flex flex-col justify-between gap-2 group"
           >
-            <span
-              className="w-10 h-10 rounded-lg grid place-items-center text-xs font-bold shrink-0"
-              style={{ backgroundColor: tile.tone, color: tile.fg }}
-            >
-              {tile.short}
-            </span>
-            <div className="min-w-0">
-              <strong className="block text-[13px] font-semibold text-slate-900 truncate">{tile.label}</strong>
-              <span className="block text-[11px] text-slate-500 truncate tabular-nums">{tile.meta}</span>
+            <div className="flex items-center justify-between w-full">
+              <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#8B8990]">
+                {kpi.label}
+              </span>
+              <ArrowUpRight size={15} className="text-[#77757D] group-hover:text-[#17171A] transition-colors" />
             </div>
+            <strong className="text-[28px] font-semibold tracking-[-0.03em] text-[#17171A] tabular-nums leading-tight mt-1">
+              {kpi.value}
+            </strong>
+            <span className="text-[13px] text-[#77757D] truncate">{kpi.hint}</span>
           </button>
         ))}
       </div>
 
-      {/* Row 2: 3-Column Asymmetrical Composition (Directory Spine + Operations Ledger & Bar Analytics + Audit Ring) */}
-      <div className="executive-tri-grid">
-        {/* Left Spine: Cohorts, Academic Programs & Upcoming Classes */}
-        <aside className="bg-white border border-[#E6EBF2] rounded-2xl p-4 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
+      {/* Row 2: Institution Pulse (Left 8 cols) + Needs Your Attention (Right 4 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section className="lg:col-span-8 glass-panel rounded-[24px] p-5 sm:p-6 flex flex-col justify-between">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
             <div>
-              <h2 className="text-[14.5px] font-bold text-slate-900">Active Cohorts</h2>
-              <p className="text-[11.5px] text-slate-500">{membership?.institutionName ?? 'Your Institution'}</p>
+              <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#17171A]">
+                Institution pulse
+              </h2>
+              <p className="text-[13.5px] text-[#77757D] mt-0.5">
+                {months[activeMonth]} {year}:{' '}
+                <strong className="text-[#17171A] tabular-nums">{formatMoney(monthlyTotals[activeMonth] ?? 0)}</strong>
+                {' · '}Annual{' '}
+                <strong className="text-[#17171A] tabular-nums">{formatMoney(monthlyTotals.reduce((a, b) => a + b, 0))}</strong>
+              </p>
             </div>
-            <button type="button" className="text-button" style={{ fontSize: 12 }} onClick={() => onNavigate('Students')}>
+            <span className="rounded-full border border-white bg-white/75 px-3 py-1 text-[12px] font-medium text-[#5D5B62]">
+              Asia/Kathmandu · {year}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-12 gap-2 sm:gap-3 items-end h-48 pt-6 border-t border-[#DEDDE0]/60">
+            {months.map((label, idx) => {
+              const val = monthlyTotals[idx] ?? 0
+              const hPct = peakVal > 0 ? Math.max(12, Math.round((val / peakVal) * 100)) : 12
+              const isSelected = idx === activeMonth
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setActiveMonth(idx)}
+                  className="flex flex-col items-center gap-2 h-full justify-end group"
+                  title={`${label}: ${formatMoney(val)}`}
+                >
+                  <span
+                    className={`text-[11px] font-medium tabular-nums hidden sm:block ${
+                      isSelected ? 'text-[#17171A]' : 'text-[#96949C] group-hover:text-[#29292D]'
+                    }`}
+                  >
+                    {val > 0 ? formatShortMoney(val) : '·'}
+                  </span>
+                  <div
+                    className="w-full max-w-[28px] rounded-[8px] transition-all duration-200"
+                    style={{
+                      height: `${hPct}%`,
+                      backgroundColor: isSelected ? '#29292D' : val > 0 ? 'rgba(189,187,194,0.68)' : 'rgba(217,215,220,0.45)',
+                    }}
+                  />
+                  <span
+                    className={`text-[11.5px] ${
+                      isSelected ? 'font-semibold text-[#17171A]' : 'text-[#8B8990]'
+                    }`}
+                  >
+                    {label}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* Prominent Needs Your Attention Panel (real live records only!) */}
+        <section className="lg:col-span-4 glass-panel rounded-[24px] p-5 sm:p-6 flex flex-col">
+          <div className="mb-4">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#17171A]">
+              Needs your attention
+            </h2>
+            <p className="text-[13.5px] text-[#77757D] mt-0.5">
+              {attentionItems.length > 0
+                ? `${attentionItems.length} queue${attentionItems.length === 1 ? '' : 's'} require a decision`
+                : 'Everything across connected departments is caught up'}
+            </p>
+          </div>
+
+          {attentionItems.length === 0 ? (
+            <div className="flex-1 flex items-center justify-center rounded-2xl bg-white/55 border border-white/80 p-6 text-center">
+              <p className="text-[14px] text-[#77757D]">
+                No pending approvals, overdue items, or open queues right now.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#DEDDE0]/70">
+              {attentionItems.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onNavigate(item.target)}
+                  className="w-full py-3.5 flex items-center justify-between gap-3 text-left hover:bg-white/55 px-2 -mx-2 rounded-xl transition-colors"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span className="mt-1 w-6 h-6 rounded-full bg-[#EEEDEF] border border-white grid place-items-center shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#55545A]" />
+                    </span>
+                    <div className="min-w-0">
+                      <strong className="block text-[14.5px] font-semibold text-[#17171A] truncate">
+                        {item.title}
+                      </strong>
+                      <span className="block text-[12.5px] text-[#77757D] truncate">
+                        {item.detail}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="font-mono text-[13px] font-semibold text-[#29292D] bg-white/80 border border-white rounded-full px-2.5 py-0.5 shrink-0 tabular-nums">
+                    {String(item.count).padStart(2, '0')}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Row 3: Upcoming Schedule (Left) + Recent Activity / Transactions (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section className="lg:col-span-5 glass-readable rounded-[24px] p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-[#17171A]">
+                Upcoming schedule
+              </h2>
+              <p className="text-[13px] text-[#77757D]">Today &amp; upcoming across your institution</p>
+            </div>
+            <button type="button" className="text-button" onClick={() => onNavigate('Schedule')}>
               View all
             </button>
           </div>
 
-          <div className="divide-y divide-slate-100">
-            {programBreakdown.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4">No student cohorts enrolled yet.</p>
-            ) : (
-              programBreakdown.map(([prog, count], idx) => (
-                <button
-                  key={prog}
-                  type="button"
-                  onClick={() => onNavigate('Students')}
-                  className="w-full py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50/70 px-1 rounded-lg transition-colors"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className="w-6 h-6 rounded-md text-[10px] font-bold grid place-items-center shrink-0"
-                      style={{
-                        backgroundColor: idx % 2 === 0 ? '#EDF4FF' : '#FEF7E6',
-                        color: idx % 2 === 0 ? '#1E40AF' : '#92400E',
-                      }}
-                    >
-                      {prog.slice(0, 1).toUpperCase()}
+          {upcomingTimetable.length === 0 ? (
+            <p className="py-6 text-[14px] text-[#77757D]">No upcoming timetable sessions scheduled.</p>
+          ) : (
+            <div className="divide-y divide-[#DEDDE0]/60">
+              {upcomingTimetable.map(ev => (
+                <div key={ev.id} className="py-3 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <strong className="block text-[14.5px] font-semibold text-[#17171A] truncate">
+                      {ev.program} · {ev.subject}
+                    </strong>
+                    <span className="block text-[12.5px] text-[#77757D] truncate">
+                      {ev.room || 'Room TBD'} · {ev.event_date}
                     </span>
-                    <span className="text-[13px] font-medium text-slate-800 truncate">{prog}</span>
                   </div>
-                  <span className="text-xs font-semibold text-slate-500 tabular-nums">{count}</span>
-                </button>
-              ))
-            )}
-          </div>
+                  <span className="font-mono text-[13px] font-medium text-[#29292D] shrink-0 tabular-nums">
+                    {ev.starts_at.slice(0, 5)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
-          <div className="pt-2 border-t border-slate-100">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Upcoming Sessions</span>
-              <button type="button" className="text-button" style={{ fontSize: 11.5 }} onClick={() => onNavigate('Schedule')}>
-                Schedule
+        <section className="lg:col-span-7 glass-readable rounded-[24px] p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-[#17171A]">
+                Recent activity
+              </h2>
+              <p className="text-[13px] text-[#77757D]">Latest admissions &amp; recorded fee payments</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button type="button" className="outline-button py-1.5 px-3.5 text-[12.5px]" onClick={() => onNavigate('Admissions')}>
+                Admissions
+              </button>
+              <button type="button" className="outline-button py-1.5 px-3.5 text-[12.5px]" onClick={() => onNavigate('Fees & Payments')}>
+                Finance
               </button>
             </div>
-            {upcomingTimetable.length === 0 ? (
-              <p className="text-xs text-slate-500">No upcoming timetable sessions.</p>
-            ) : (
-              <div className="space-y-2">
-                {upcomingTimetable.map(ev => (
-                  <div key={ev.id} className="text-xs flex items-center justify-between gap-2 py-1">
-                    <span className="font-medium text-slate-800 truncate">{ev.subject}</span>
-                    <span className="font-mono text-[11px] text-slate-500 shrink-0">{ev.starts_at.slice(0, 5)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
 
-          <button
-            type="button"
-            className="primary-button w-full justify-center"
-            onClick={() => onNavigate('Institution setup')}
-          >
-            Institution Setup
-          </button>
-        </aside>
-
-        {/* Center Operational Stage: Admissions & Fee Ledger + Monthly Bar Trajectory */}
-        <div className="flex flex-col gap-4 min-w-0">
-          <section className="bg-white border border-[#E6EBF2] rounded-2xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
-              <div>
-                <h2 className="text-[15px] font-bold text-slate-900">Admissions &amp; Live Activity</h2>
-                <p className="text-xs text-slate-500">Recent applicant pipeline and fee settlements</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button type="button" className="outline-button" style={{ padding: '5px 11px', fontSize: 12 }} onClick={() => onNavigate('Admissions')}>
-                  Admissions ({admissions.length})
+          {pendingAdmissions.length === 0 && allReceipts.length === 0 ? (
+            <p className="py-6 text-[14px] text-[#77757D]">No admissions or payment transactions recorded yet.</p>
+          ) : (
+            <div className="divide-y divide-[#DEDDE0]/60">
+              {pendingAdmissions.slice(0, 3).map(adm => (
+                <button
+                  key={adm.id}
+                  type="button"
+                  onClick={() => onNavigate('Admissions')}
+                  className="w-full py-3 flex items-center justify-between gap-4 text-left hover:bg-[#F7F6F4]/70 px-2 -mx-2 rounded-xl transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-[#77757D] shrink-0" />
+                    <div className="min-w-0">
+                      <strong className="block text-[14.5px] font-semibold text-[#17171A] truncate">
+                        {adm.full_name}
+                      </strong>
+                      <span className="block text-[12.5px] text-[#77757D] truncate">
+                        Admission · {adm.desired_program} · {adm.application_number}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="pastel-badge pastel-badge-slate capitalize shrink-0">
+                    {adm.status.replace('_', ' ')}
+                  </span>
                 </button>
-                <button type="button" className="outline-button" style={{ padding: '5px 11px', fontSize: 12 }} onClick={() => onNavigate('Fees & Payments')}>
-                  Fee Ledger
-                </button>
-              </div>
-            </div>
-
-            {pendingAdmissions.length === 0 && allReceipts.length === 0 ? (
-              <div className="empty-row">No admissions or receipt transactions recorded yet.</div>
-            ) : (
-              <div className="table-scroll-wrap">
-                <table className="w-full text-left border-collapse text-[13px]">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-[10.5px] uppercase tracking-wider text-slate-400">
-                      <th className="py-2 pr-3">Reference</th>
-                      <th className="py-2 pr-3">Person / Cohort</th>
-                      <th className="py-2 pr-3">Detail</th>
-                      <th className="py-2 text-right">Status / Value</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {pendingAdmissions.slice(0, 4).map(adm => (
-                      <tr key={adm.id} className="hover:bg-slate-50/60 cursor-pointer" onClick={() => onNavigate('Admissions')}>
-                        <td className="py-2.5 pr-3 font-mono text-xs text-slate-500">{adm.application_number}</td>
-                        <td className="py-2.5 pr-3">
-                          <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold grid place-items-center shrink-0">
-                              {initials(adm.full_name)}
-                            </span>
-                            <strong className="text-slate-900 font-medium">{adm.full_name}</strong>
-                          </div>
-                        </td>
-                        <td className="py-2.5 pr-3 text-slate-600">{adm.desired_program}</td>
-                        <td className="py-2.5 text-right">
-                          <span className={`pastel-badge ${adm.status === 'approved' || adm.status === 'confirmed' ? 'pastel-badge-mint' : 'pastel-badge-cream'}`}>
-                            {adm.status.replace('_', ' ')}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                    {allReceipts.slice(0, 3).map(rec => {
-                      const stu = students.find(s => s.id === rec.studentId)
-                      return (
-                        <tr key={rec.id} className="hover:bg-slate-50/60 cursor-pointer" onClick={() => onNavigate('Fees & Payments')}>
-                          <td className="py-2.5 pr-3 font-mono text-xs text-slate-500">{rec.ref}</td>
-                          <td className="py-2.5 pr-3 font-medium text-slate-900">{stu?.full_name ?? 'Fee Payment'}</td>
-                          <td className="py-2.5 pr-3 text-slate-600 capitalize">{rec.method.replace('_', ' ')}</td>
-                          <td className="py-2.5 text-right font-semibold tabular-nums text-emerald-700">{formatMoney(rec.amount)}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          <section className="bg-white border border-[#E6EBF2] rounded-2xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <h2 className="text-[15px] font-bold text-slate-900">Collection Statistics ({year})</h2>
-                <p className="text-xs text-slate-500">
-                  {months[activeMonth]}: <strong className="text-slate-900 tabular-nums">{formatMoney(monthlyTotals[activeMonth] ?? 0)}</strong> · Annual total <strong className="text-slate-900 tabular-nums">{formatMoney(monthlyTotals.reduce((a, b) => a + b, 0))}</strong>
-                </p>
-              </div>
-              <span className="pastel-badge pastel-badge-slate">Asia/Kathmandu</span>
-            </div>
-
-            <div className="grid grid-cols-12 gap-2 items-end h-36 pt-4">
-              {months.map((label, idx) => {
-                const val = monthlyTotals[idx] ?? 0
-                const hPct = peakVal > 0 ? Math.max(10, Math.round((val / peakVal) * 100)) : 12
-                const isSelected = idx === activeMonth
+              ))}
+              {allReceipts.slice(0, 3).map(rec => {
+                const stu = students.find(s => s.id === rec.studentId)
                 return (
                   <button
-                    key={label}
+                    key={rec.id}
                     type="button"
-                    onClick={() => setActiveMonth(idx)}
-                    className="flex flex-col items-center gap-1.5 h-full justify-end group"
-                    title={`${label}: ${formatMoney(val)}`}
+                    onClick={() => onNavigate('Fees & Payments')}
+                    className="w-full py-3 flex items-center justify-between gap-4 text-left hover:bg-[#F7F6F4]/70 px-2 -mx-2 rounded-xl transition-colors"
                   >
-                    <span className={`text-[10px] font-semibold tabular-nums ${isSelected ? 'text-slate-900' : 'text-slate-400 group-hover:text-slate-700'}`}>
-                      {val > 0 ? formatShortMoney(val) : '·'}
-                    </span>
-                    <div
-                      className="w-full max-w-[26px] rounded-t-md transition-all"
-                      style={{
-                        height: `${hPct}%`,
-                        backgroundColor: isSelected ? '#101F38' : val > 0 ? '#D8D0BE' : '#EDF1F7',
-                      }}
-                    />
-                    <span className={`text-[10.5px] font-mono ${isSelected ? 'font-bold text-slate-900' : 'text-slate-400'}`}>
-                      {label.slice(0, 2)}
-                    </span>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-2 h-2 rounded-full bg-[#29292D] shrink-0" />
+                      <div className="min-w-0">
+                        <strong className="block text-[14.5px] font-semibold text-[#17171A] truncate">
+                          {stu?.full_name ?? 'Fee Payment'}
+                        </strong>
+                        <span className="block text-[12.5px] text-[#77757D] truncate">
+                          {rec.ref} · {rec.method.replace('_', ' ')} · {rec.date.slice(0, 10)}
+                        </span>
+                      </div>
+                    </div>
+                    <strong className="text-[14.5px] font-semibold text-[#17171A] tabular-nums shrink-0">
+                      {formatMoney(rec.amount)}
+                    </strong>
                   </button>
                 )
               })}
             </div>
-          </section>
-        </div>
-
-        {/* Right Audit & Standing Ring Column */}
-        <div className="flex flex-col gap-4">
-          <div className="bg-white border border-[#E6EBF2] rounded-2xl p-5 flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-[15px] font-bold text-slate-900">Institutional Standing</h3>
-                <p className="text-xs text-slate-500">Live fee &amp; attendance audit</p>
-              </div>
-              <span className="pastel-badge pastel-badge-blue">Live</span>
-            </div>
-
-            <div className="flex items-center justify-center py-2">
-              <div className="relative w-32 h-32">
-                <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
-                  <circle cx="60" cy="60" r="50" fill="none" stroke="#EDF1F7" strokeWidth="9" />
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="50"
-                    fill="none"
-                    stroke="#101F38"
-                    strokeWidth="9"
-                    strokeLinecap="round"
-                    strokeDasharray={2 * Math.PI * 50}
-                    strokeDashoffset={(2 * Math.PI * 50) * (1 - (totalBilledPaisa > 0 ? collectionPct : attendancePct) / 100)}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-2xl font-bold text-slate-900 tabular-nums">
-                    {totalBilledPaisa > 0 ? collectionPct : attendancePct}%
-                  </span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    {totalBilledPaisa > 0 ? 'COLLECTED' : 'ATTENDANCE'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-3 pt-1">
-              {[
-                { label: `Today Attendance (${presentToday}/${todayAttendance.length || 0})`, pct: attendancePct, color: '#065F46' },
-                { label: `Fee Collection (${formatShortMoney(totalCollectedPaisa)})`, pct: collectionPct, color: '#1E40AF' },
-                { label: `Library Circulation (${openLoans}/${copies.length || 0})`, pct: copies.length ? Math.round((openLoans / copies.length) * 100) : 0, color: '#92400E' },
-                { label: `Marks Recorded (${marks.length})`, pct: exams.length ? Math.min(100, Math.round((publishedExams / exams.length) * 100)) : 0, color: '#5B21B6' },
-              ].map(row => (
-                <div key={row.label} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700 truncate pr-2">{row.label}</span>
-                    <span className="font-bold text-slate-900 tabular-nums shrink-0">{row.pct}%</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${row.pct}%`, backgroundColor: row.color }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+          )}
+        </section>
       </div>
     </div>
   )

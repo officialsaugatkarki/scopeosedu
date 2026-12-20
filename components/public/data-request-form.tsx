@@ -36,7 +36,7 @@ export function DataRequestForm() {
 
   if (refCode) {
     return (
-      <div className="rounded-xl border border-[#c6f0dc] bg-[#ecfdf5] p-5 text-[#065f46]">
+      <div className="rounded-xl border border-[#CDE0D4] bg-[#EFF5F1] p-5 text-[#23533C]">
         <div className="flex items-start gap-3">
           <CheckCircle2 size={20} className="mt-0.5 shrink-0" />
           <div>
@@ -54,18 +54,18 @@ export function DataRequestForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-[#e6ebf2] bg-[#f8f9fc] p-5">
+    <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-[#D9D7DC] bg-[#F7F6F4] p-6">
       <input type="text" name="website_url" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="dr-type" className="mb-1 block text-[12.5px] font-semibold text-[#101f38]">
+          <label htmlFor="dr-type" className="mb-1 block text-[12.5px] font-semibold text-[#17171A]">
             Request type *
           </label>
           <select
             id="dr-type"
             name="request_type"
             defaultValue="deletion"
-            className="w-full rounded-xl border border-[#cfd7e6] bg-white px-3 py-2 text-[13.5px] text-[#101f38]"
+            className="w-full rounded-xl border border-[#D9D7DC] bg-white px-3 py-2 text-[13.5px] text-[#17171A]"
           >
             <option value="deletion">Account / personal data deletion</option>
             <option value="correction">Data correction</option>
@@ -74,7 +74,7 @@ export function DataRequestForm() {
           </select>
         </div>
         <div>
-          <label htmlFor="dr-role" className="mb-1 block text-[12.5px] font-semibold text-[#101f38]">
+          <label htmlFor="dr-role" className="mb-1 block text-[12.5px] font-semibold text-[#17171A]">
             Your role (optional)
           </label>
           <input
@@ -82,14 +82,14 @@ export function DataRequestForm() {
             name="role_description"
             maxLength={120}
             placeholder="e.g. Former student, Parent, Staff"
-            className="w-full rounded-xl border border-[#cfd7e6] bg-white px-3 py-2 text-[13.5px] text-[#101f38]"
+            className="w-full rounded-xl border border-[#D9D7DC] bg-white px-3 py-2 text-[13.5px] text-[#17171A]"
           />
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="dr-name" className="mb-1 block text-[12.5px] font-semibold text-[#101f38]">
+          <label htmlFor="dr-name" className="mb-1 block text-[12.5px] font-semibold text-[#17171A]">
             Full name *
           </label>
           <input
@@ -97,11 +97,11 @@ export function DataRequestForm() {
             name="full_name"
             required
             maxLength={120}
-            className="w-full rounded-xl border border-[#cfd7e6] bg-white px-3 py-2 text-[13.5px] text-[#101f38]"
+            className="w-full rounded-xl border border-[#D9D7DC] bg-white px-3 py-2 text-[13.5px] text-[#17171A]"
           />
         </div>
         <div>
-          <label htmlFor="dr-email" className="mb-1 block text-[12.5px] font-semibold text-[#101f38]">
+          <label htmlFor="dr-email" className="mb-1 block text-[12.5px] font-semibold text-[#17171A]">
             Email address *
           </label>
           <input
@@ -110,13 +110,13 @@ export function DataRequestForm() {
             type="email"
             required
             maxLength={254}
-            className="w-full rounded-xl border border-[#cfd7e6] bg-white px-3 py-2 text-[13.5px] text-[#101f38]"
+            className="w-full rounded-xl border border-[#D9D7DC] bg-white px-3 py-2 text-[13.5px] text-[#17171A]"
           />
         </div>
       </div>
 
       <div>
-        <label htmlFor="dr-inst" className="mb-1 block text-[12.5px] font-semibold text-[#101f38]">
+        <label htmlFor="dr-inst" className="mb-1 block text-[12.5px] font-semibold text-[#17171A]">
           Institution name (if applicable)
         </label>
         <input
@@ -124,12 +124,12 @@ export function DataRequestForm() {
           name="institution_name"
           maxLength={160}
           placeholder="School, college, or academy name"
-          className="w-full rounded-xl border border-[#cfd7e6] bg-white px-3 py-2 text-[13.5px] text-[#101f38]"
+          className="w-full rounded-xl border border-[#D9D7DC] bg-white px-3 py-2 text-[13.5px] text-[#17171A]"
         />
       </div>
 
       <div>
-        <label htmlFor="dr-details" className="mb-1 block text-[12.5px] font-semibold text-[#101f38]">
+        <label htmlFor="dr-details" className="mb-1 block text-[12.5px] font-semibold text-[#17171A]">
           Request details *
         </label>
         <textarea
@@ -140,12 +140,12 @@ export function DataRequestForm() {
           maxLength={3000}
           rows={4}
           placeholder="Explain which records you are requesting to access, correct, export, or delete…"
-          className="w-full rounded-xl border border-[#cfd7e6] bg-white px-3 py-2 text-[13.5px] text-[#101f38]"
+          className="w-full rounded-xl border border-[#D9D7DC] bg-white px-3 py-2 text-[13.5px] text-[#17171A]"
         />
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-[#f7c8c0] bg-[#fff1ee] px-3 py-2 text-[12.5px] text-[#b91c1c]">
+        <p role="alert" className="rounded-lg border border-[#E8CDCD] bg-[#F9EFEF] px-3 py-2 text-[12.5px] text-[#7D2C2C]">
           {error}
         </p>
       )}
@@ -153,7 +153,7 @@ export function DataRequestForm() {
       <button
         type="submit"
         disabled={busy}
-        className="inline-flex items-center gap-2 rounded-xl bg-[#101f38] px-5 py-2.5 text-[13.5px] font-semibold text-white transition hover:bg-[#1b365d] disabled:opacity-60"
+        className="inline-flex items-center gap-2 rounded-lg bg-[#17171A] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#29292D] disabled:opacity-60"
       >
         <Send size={14} /> {busy ? 'Submitting…' : 'Submit request'}
       </button>

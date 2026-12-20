@@ -26,7 +26,7 @@ export function ActionCenterPanel({
     filter === 'active' ? activeItems : filter === 'urgent' ? urgentItems : completedItems
 
   return (
-    <section className="bg-white border border-[#E6EBF2] rounded-2xl p-5 flex flex-col gap-4" aria-label="Role Action Center">
+    <section className="bg-white border border-[#D9D7DC] rounded-xl p-5 flex flex-col gap-4" aria-label="Role Action Center">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -53,7 +53,7 @@ export function ActionCenterPanel({
                 aria-selected={isSel}
                 onClick={() => setFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
-                  isSel ? 'bg-[#101F38] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  isSel ? 'bg-[#17171A] text-white' : 'text-[#555555] hover:text-[#17171A]'
                 }`}
               >
                 <span>{tab.label}</span>

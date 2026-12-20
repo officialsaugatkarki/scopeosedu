@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ArrowRight, GraduationCap, ShieldCheck, X } from 'lucide-react'
+import { ArrowRight, ShieldCheck, X } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 import { classifyThrownAuthError, mapSupabaseAuthError } from '@/lib/supabase/auth-errors'
+import { ScopeOsLogo } from '@/components/public/scopeos-logo'
 
 export function SignInModal({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('')
@@ -104,11 +105,11 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1829]/60 p-4 backdrop-blur-[2px]"
+      className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <section
-        className="relative w-full max-w-[430px] rounded-2xl border border-[#dfe5ef] bg-white p-7 shadow-2xl"
+        className="login-panel relative w-full max-w-[420px] bg-white p-8"
         role="dialog"
         aria-modal="true"
         aria-labelledby="public-signin-title"
@@ -116,41 +117,39 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
       >
         <button
           type="button"
-          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5f6b7e] hover:bg-[#f0f3f8] hover:text-[#101f38]"
+          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-md text-[#77757D] hover:bg-[#F3F1EC] hover:text-[#17171A] transition-colors"
           onClick={onClose}
           aria-label="Close sign in dialog"
         >
-          <X size={18} />
+          <X size={16} />
         </button>
 
-        <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#ecf2fa] text-[#1b365d]">
-          <GraduationCap size={22} />
-        </div>
-        <p className="text-[11px] font-semibold tracking-[0.09em] text-[#355d91] uppercase">
-          ScopeOS · Secure Sign In
+        <ScopeOsLogo compact />
+        <p className="mt-5 font-mono text-[10px] font-medium tracking-[0.12em] text-[#77757D] uppercase">
+          Secure Portal Access
         </p>
         <h2
           id="public-signin-title"
-          className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#101f38]"
+          className="mt-1.5 font-serif text-[32px] font-normal leading-tight tracking-[-0.02em] text-[#17171A]"
         >
           {mode === 'forgot'
             ? 'Reset password'
             : mode === 'mfa'
-              ? 'Two-Factor Verification'
-              : 'Sign in to your account'}
+              ? 'Two-factor check'
+              : 'Sign in to ScopeOS'}
         </h2>
-        <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#5f6b7e]">
+        <p className="mt-2 text-[13.5px] leading-relaxed text-[#77757D]">
           {mode === 'forgot'
-            ? 'Enter your institutional email address to receive a secure password recovery link.'
+            ? 'Enter your institutional email address to receive a recovery link.'
             : mode === 'mfa'
-              ? 'Enter the 6-digit code from your authenticator app.'
-              : 'Institutional accounts are provisioned and invited by your institution administration on ScopeOS.'}
+              ? 'Enter the 6-digit verification code from your authenticator app.'
+              : 'Institutional accounts are provisioned by your institution administration.'}
         </p>
 
-        <form onSubmit={submit} className="mt-5 flex flex-col gap-3.5">
+        <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
           {mode === 'mfa' ? (
             <div>
-              <label htmlFor="signin-mfa" className="mb-1.5 block text-[12.5px] font-semibold text-[#2d3748]">
+              <label htmlFor="signin-mfa" className="mb-1.5 block text-[12px] font-medium text-[#373737]">
                 Authenticator code
               </label>
               <input
@@ -162,13 +161,13 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
                 value={mfaCode}
                 onChange={e => setMfaCode(e.target.value)}
                 placeholder="123456"
-                className="w-full rounded-xl border border-[#cfd7e6] bg-white px-3.5 py-2.5 text-[14px] text-[#101f38] placeholder:text-[#8b96a8] focus:border-[#1b365d]"
+                className="w-full rounded-lg border border-[#D9D7DC] bg-white px-3.5 py-2.5 font-mono text-[15px] tracking-[0.2em] text-[#17171A] placeholder:text-[#A0A0A0] focus:border-[#29292D] focus:outline-none focus:ring-2 focus:ring-[#29292D]/15"
               />
             </div>
           ) : (
             <>
               <div>
-                <label htmlFor="signin-email" className="mb-1.5 block text-[12.5px] font-semibold text-[#2d3748]">
+                <label htmlFor="signin-email" className="mb-1.5 block text-[12px] font-medium text-[#373737]">
                   Email address
                 </label>
                 <input
@@ -179,18 +178,18 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="name@institution.edu"
-                  className="w-full rounded-xl border border-[#cfd7e6] bg-white px-3.5 py-2.5 text-[14px] text-[#101f38] placeholder:text-[#8b96a8] focus:border-[#1b365d]"
+                  className="w-full rounded-lg border border-[#D9D7DC] bg-white px-3.5 py-2.5 text-[13.5px] text-[#17171A] placeholder:text-[#A0A0A0] focus:border-[#29292D] focus:outline-none focus:ring-2 focus:ring-[#29292D]/15"
                 />
               </div>
               {mode === 'login' && (
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <label htmlFor="signin-password" className="text-[12.5px] font-semibold text-[#2d3748]">
+                    <label htmlFor="signin-password" className="text-[12px] font-medium text-[#373737]">
                       Password
                     </label>
                     <button
                       type="button"
-                      className="text-[12px] font-medium text-[#254879] hover:underline"
+                      className="text-[12.5px] font-medium text-[#5D5B62] hover:text-[#17171A] transition-colors"
                       onClick={() => {
                         setMode('forgot')
                         setError('')
@@ -208,7 +207,7 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full rounded-xl border border-[#cfd7e6] bg-white px-3.5 py-2.5 text-[14px] text-[#101f38] placeholder:text-[#8b96a8] focus:border-[#1b365d]"
+                    className="w-full rounded-lg border border-[#D9D7DC] bg-white px-3.5 py-2.5 text-[13.5px] text-[#17171A] placeholder:text-[#A0A0A0] focus:border-[#29292D] focus:outline-none focus:ring-2 focus:ring-[#29292D]/15"
                   />
                 </div>
               )}
@@ -217,7 +216,7 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
 
           {error && (
             <p
-              className="rounded-lg border border-[#f7c8c0] bg-[#fff1ee] px-3 py-2 text-[12.5px] text-[#b91c1c]"
+              className="rounded-lg border border-[#EBD1D1] bg-[#FBF2F2] px-3 py-2 text-[12.5px] text-[#8E2E2E]"
               role="alert"
             >
               {error}
@@ -225,7 +224,7 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
           )}
           {info && (
             <p
-              className="rounded-lg border border-[#c6f0dc] bg-[#ecfdf5] px-3 py-2 text-[12.5px] text-[#047857]"
+              className="rounded-lg border border-[#D2E5DC] bg-[#F1F7F4] px-3 py-2 text-[12.5px] text-[#1E6347]"
               role="status"
             >
               {info}
@@ -235,7 +234,7 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
           <button
             type="submit"
             disabled={busy}
-            className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#101f38] px-4 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#1b365d] disabled:opacity-60"
+            className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#17171A] px-4 py-2.5 text-[13.5px] font-medium text-white transition-colors hover:bg-[#29292D] disabled:opacity-60"
           >
             {busy
               ? 'Processing…'
@@ -244,13 +243,13 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
                 : mode === 'mfa'
                   ? 'Verify code'
                   : 'Sign in'}
-            <ArrowRight size={15} />
+            <ArrowRight size={14} />
           </button>
 
           {mode !== 'login' && (
             <button
               type="button"
-              className="text-center text-[12.5px] font-medium text-[#254879] hover:underline"
+              className="text-center text-[12.5px] font-medium text-[#77757D] hover:text-[#17171A] transition-colors"
               onClick={() => {
                 setMode('login')
                 setError('')
@@ -262,11 +261,10 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
           )}
         </form>
 
-        <p className="mt-5 flex items-start gap-2 border-t border-[#e7ecf3] pt-4 text-[12px] leading-relaxed text-[#5f6b7e]">
-          <ShieldCheck size={15} className="mt-0.5 shrink-0 text-[#254879]" />
+        <p className="mt-6 flex items-start gap-2 border-t border-[#D9D7DC] pt-4 text-[11.5px] leading-relaxed text-[#77757D]">
+          <ShieldCheck size={14} className="mt-0.5 shrink-0 text-[#17171A]" strokeWidth={1.6} />
           <span>
-            No public institutional sign-up is offered. New institutions are provisioned by ScopeOS
-            after verification.
+            No public institutional sign-up is offered. New institutions are provisioned by ScopeOS after verification.
           </span>
         </p>
       </section>

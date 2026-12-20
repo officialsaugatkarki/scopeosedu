@@ -47,13 +47,13 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20 }}>
-      <section className="login-panel" style={{ position: 'relative' }}>
-        <div className="login-mark">
-          <GraduationCap size={22} />
+    <div className="min-h-screen bg-[#F7F6F4] flex items-center justify-center p-5">
+      <section className="login-panel relative w-full max-w-[420px] bg-white p-8">
+        <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#D9D7DC] bg-[#EEEDEF] text-[#17171A] mb-4">
+          <GraduationCap size={20} strokeWidth={1.6} />
         </div>
-        <p className="eyebrow">SCOPEOS · ACCOUNT RECOVERY</p>
-        <h2>{done ? 'Password updated' : 'Set a new password'}</h2>
+        <p className="font-mono text-[10px] font-medium tracking-[0.12em] uppercase text-[#777777]">ScopeOS · Account Recovery</p>
+        <h2 className="mt-1.5">{done ? 'Password updated' : 'Set a new password'}</h2>
         <p className="login-copy">
           {done
             ? 'Your institutional account password has been updated securely.'

@@ -393,7 +393,7 @@ export function FoundationWorkspace(props: FoundationData) {
       ) : (
         <div className="split-workbench">
           {/* Left Vertical Settings Navigation Console */}
-          <aside className="bg-white border border-[#E6EBF2] rounded-2xl p-3 flex flex-col gap-1.5">
+          <aside className="bg-white border border-[#D9D7DC] rounded-xl p-3 flex flex-col gap-1">
             <div className="px-2 py-2 border-b border-slate-100 mb-1">
               <strong className="block text-[13.5px] font-bold text-slate-900">Configuration Sections</strong>
               <small className="block text-[11px] text-slate-500">{props.institutionName} workspace</small>
@@ -411,7 +411,7 @@ export function FoundationWorkspace(props: FoundationData) {
                     setNotice('')
                   }}
                   className={`w-full px-3 py-2.5 rounded-xl flex items-start gap-2.5 text-left transition-colors ${
-                    active ? 'bg-[#101F38] text-white' : 'hover:bg-slate-50 text-slate-800'
+                    active ? 'bg-[#17171A] text-white' : 'hover:bg-[#F7F6F4] text-[#373737]'
                   }`}
                 >
                   <Icon size={16} className="mt-0.5 shrink-0" />

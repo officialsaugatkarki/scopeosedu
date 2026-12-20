@@ -186,46 +186,108 @@ export function AccountsDashboard({
               </button>
             </div>
             {invoicePayments.length === 0 ? (
-              <div className="empty-row">No invoice payments recorded yet.</div>
+              <div className="empty-row text-[14px]">No invoice payments recorded yet.</div>
             ) : (
-              <TableScroll>
-                <table className="w-full text-left border-collapse text-[13px]">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
-                      <th className="py-2.5 pr-3">Receipt</th>
-                      <th className="py-2.5 pr-3">Student</th>
-                      <th className="py-2.5 pr-3">Method</th>
-                      <th className="py-2.5 pr-3">Amount</th>
-                      <th className="py-2.5 pr-3">Status</th>
-                      <th className="py-2.5 text-right">PDF</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invoicePayments.slice(0, 6).map(p => {
-                      const st = students.find(s => s.id === p.student_id)
-                      const isRev = p.status === 'reversed' || p.amount_paisa < 0
-                      return (
-                        <tr key={p.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
-                          <td className="py-2.5 pr-3 font-mono text-xs font-semibold text-slate-800">{p.receipt_number}</td>
-                          <td className="py-2.5 pr-3 font-medium text-slate-900">{st?.full_name ?? 'Student'}</td>
-                          <td className="py-2.5 pr-3 text-slate-600 capitalize">{p.method.replace('_', ' ')}</td>
-                          <td className="py-2.5 pr-3 font-semibold tabular-nums text-slate-900">{money(p.amount_paisa)}</td>
-                          <td className="py-2.5 pr-3">
-                            <PastelBadge tone={isRev ? 'peach' : 'mint'}>
-                              {p.amount_paisa < 0 ? 'Reversal Entry' : p.status}
-                            </PastelBadge>
-                          </td>
-                          <td className="py-2.5 text-right">
-                            <a className="outline-button" style={{ padding: '4px 10px', fontSize: 11.5 }} href={`/api/receipts/${p.id}`}>
-                              <Download size={12} /> PDF
-                            </a>
-                          </td>
+              <>
+                {/* Mobile stacked transaction cards (07_Mobile_Finance.svg) */}
+                <div className="grid gap-3 sm:hidden">
+                  {invoicePayments.slice(0, 6).map(p => {
+                    const st = students.find(s => s.id === p.student_id)
+                    const inv = invoices.find(i => i.id === p.invoice_id)
+                    const isRev = p.status === 'reversed' || p.amount_paisa < 0
+                    return (
+                      <div key={p.id} className="rounded-2xl border border-white bg-white/80 p-4 space-y-2 shadow-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <strong className="block text-[15px] font-semibold text-[#17171A] truncate">
+                              {st?.full_name ?? 'Student'}
+                            </strong>
+                            <span className="block text-[12.5px] text-[#77757D] truncate">
+                              {st?.program ?? 'Programme'}{inv ? ` · ${inv.invoice_number}` : ''}
+                            </span>
+                          </div>
+                          <PastelBadge tone={isRev ? 'peach' : 'mint'}>
+                            {p.amount_paisa < 0 ? 'Reversal' : p.status}
+                          </PastelBadge>
+                        </div>
+                        <div className="flex items-center justify-between pt-2 border-t border-[#DEDDE0]/60 text-[13px]">
+                          <span className="text-[#77757D] font-mono">{p.recorded_at.slice(0, 10)}</span>
+                          <strong className="text-[16px] font-semibold text-[#17171A] tabular-nums">
+                            {money(p.amount_paisa)}
+                          </strong>
+                        </div>
+                        <div className="flex items-center justify-between text-[12px] text-[#77757D]">
+                          <span className="font-mono">{p.receipt_number}</span>
+                          <a className="font-semibold text-[#17171A] underline underline-offset-2" href={`/api/receipts/${p.id}`}>
+                            Download PDF
+                          </a>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Desktop readable transaction ledger (03_Finance.svg) */}
+                <div className="hidden sm:block">
+                  <TableScroll>
+                    <table className="w-full text-left border-collapse text-[14px]">
+                      <thead>
+                        <tr className="border-b border-[#DEDDE0] text-[11.5px] uppercase tracking-[0.07em] text-[#77757D]">
+                          <th className="py-3 pr-3">Student &amp; Programme</th>
+                          <th className="py-3 pr-3">Invoice / Receipt</th>
+                          <th className="py-3 pr-3">Date</th>
+                          <th className="py-3 pr-3">Amount</th>
+                          <th className="py-3 pr-3">Status</th>
+                          <th className="py-3 text-right">Receipt</th>
                         </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </TableScroll>
+                      </thead>
+                      <tbody>
+                        {invoicePayments.slice(0, 6).map(p => {
+                          const st = students.find(s => s.id === p.student_id)
+                          const inv = invoices.find(i => i.id === p.invoice_id)
+                          const isRev = p.status === 'reversed' || p.amount_paisa < 0
+                          return (
+                            <tr key={p.id} className="border-b border-[#DEDDE0]/55 last:border-0 hover:bg-[#F7F6F4]/70">
+                              <td className="py-3.5 pr-3">
+                                <strong className="block text-[14.5px] font-semibold text-[#17171A]">
+                                  {st?.full_name ?? 'Student'}
+                                </strong>
+                                <span className="block text-[12.5px] text-[#77757D]">
+                                  {st?.program ?? 'Programme'}{st?.batch_label ? ` · ${st.batch_label}` : ''}
+                                </span>
+                              </td>
+                              <td className="py-3.5 pr-3">
+                                <span className="block font-mono text-[13px] font-semibold text-[#29292D]">
+                                  {inv?.invoice_number ?? p.receipt_number}
+                                </span>
+                                <span className="block text-[12px] text-[#77757D] capitalize">
+                                  {p.receipt_number} · {p.method.replace('_', ' ')}
+                                </span>
+                              </td>
+                              <td className="py-3.5 pr-3 font-mono text-[13px] text-[#5D5B62] whitespace-nowrap">
+                                {p.recorded_at.slice(0, 10)}
+                              </td>
+                              <td className="py-3.5 pr-3 text-[15px] font-semibold tabular-nums text-[#17171A] whitespace-nowrap">
+                                {money(p.amount_paisa)}
+                              </td>
+                              <td className="py-3.5 pr-3">
+                                <PastelBadge tone={isRev ? 'peach' : 'mint'}>
+                                  {p.amount_paisa < 0 ? 'Reversal Entry' : p.status}
+                                </PastelBadge>
+                              </td>
+                              <td className="py-3.5 text-right">
+                                <a className="outline-button" style={{ padding: '5px 12px', fontSize: 12.5 }} href={`/api/receipts/${p.id}`}>
+                                  <Download size={13} /> PDF
+                                </a>
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </TableScroll>
+                </div>
+              </>
             )}
           </section>
 
@@ -405,8 +467,8 @@ export function TeacherDashboard({
                     key={ev.id}
                     className="p-3.5 rounded-xl border"
                     style={{
-                      backgroundColor: idx % 2 === 0 ? '#EDF4FF' : '#F4F0FF',
-                      borderColor: idx % 2 === 0 ? '#D6E5FF' : '#E5DBFF',
+                      backgroundColor: idx % 2 === 0 ? '#EEEDEF' : '#EEEDEF',
+                      borderColor: '#D9D7DC',
                     }}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -596,8 +658,8 @@ export function StudentDashboard({
                   key={ev.id}
                   className="p-3 rounded-xl border"
                   style={{
-                    backgroundColor: idx === 0 ? '#EDF4FF' : '#F8FAFC',
-                    borderColor: idx === 0 ? '#D6E5FF' : '#E2E8F0',
+                    backgroundColor: idx === 0 ? '#EEEDEF' : '#F7F6F4',
+                    borderColor: '#D9D7DC',
                   }}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -957,7 +1019,7 @@ export function ParentDashboard({
     <div className="flex flex-col gap-5">
       <section className="saas-card p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#1B365D] text-white font-bold grid place-items-center text-base shrink-0">
+          <div className="w-11 h-11 rounded-lg bg-[#17171A] text-white font-mono font-medium grid place-items-center text-sm shrink-0">
             {activeStudent.full_name.slice(0, 2).toUpperCase()}
           </div>
           <div>
@@ -1253,7 +1315,7 @@ export function SuperAdminSystemStrip({
   return (
     <section className="saas-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <span className="w-9 h-9 rounded-xl grid place-items-center bg-[#EDF4FF] text-[#1D4ED8] border border-[#D6E5FF] shrink-0">
+        <span className="w-9 h-9 rounded-lg grid place-items-center bg-[#EEEDEF] text-[#17171A] border border-[#D9D7DC] shrink-0">
           <ShieldCheck size={17} />
         </span>
         <div>

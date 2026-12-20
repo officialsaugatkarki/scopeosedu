@@ -976,7 +976,7 @@ export function PoliciesConfigPanel({
                 onClick={() => togglePublisher(r)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${
                   noticeCfg.official_publishers.includes(r)
-                    ? 'bg-[#101F38] text-white border-[#101F38]'
+                    ? 'bg-[#17171A] text-white border-[#17171A]'
                     : 'bg-white text-slate-600 border-slate-200'
                 }`}
               >

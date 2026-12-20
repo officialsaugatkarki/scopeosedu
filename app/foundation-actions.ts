@@ -905,7 +905,7 @@ export async function inviteInstitutionAccount(
 
   const admin = createSupabaseAdminClient()
   if (!admin) {
-    return { error: 'Secure account invitations require SUPABASE_SERVICE_ROLE_KEY on the server.' }
+    return { error: 'Secure account invitations require the server-side invitation service to be configured.' }
   }
 
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email)

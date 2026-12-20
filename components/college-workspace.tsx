@@ -805,7 +805,7 @@ export function CollegeWorkspace({
               <button
                 type="button"
                 onClick={() => setSecurityModalOpen(true)}
-                className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white transition-colors"
+                className="text-[12px] font-medium px-3 py-1.5 rounded-full border border-[#D9D7DC] bg-white/85 hover:bg-white text-[#17171A] transition-colors"
               >
                 Account &amp; MFA
               </button>
@@ -813,7 +813,7 @@ export function CollegeWorkspace({
               <button
                 type="button"
                 onClick={() => setLoginOpen(true)}
-                className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white text-[#101F38]"
+                className="text-[12px] font-medium px-3 py-1.5 rounded-full bg-[#17171A] hover:bg-[#29292D] text-white transition-colors"
               >
                 Sign in
               </button>
@@ -824,10 +824,23 @@ export function CollegeWorkspace({
 
       <div className="yeta-workspace-canvas">
         <header className="yeta-canvas-topbar">
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             <button type="button" className="mobile-menu-trigger" onClick={() => setDrawerOpen(true)} aria-label="Open navigation">
               <Menu size={18} />
             </button>
+            <div className="flex flex-col leading-tight min-w-0 lg:hidden">
+              <strong className="text-[14.5px] font-bold tracking-[-0.02em] text-[#17171A] truncate">ScopeOS</strong>
+              <small className="text-[10.5px] uppercase tracking-[0.07em] text-[#77757D] truncate">
+                {membership?.institutionName || 'Education Platform'}
+              </small>
+            </div>
+            <div className="hidden lg:flex items-center gap-2 text-[13.5px] text-[#77757D] min-w-0 mr-2">
+              <span className="font-medium text-[#29292D] truncate max-w-[190px]">
+                {membership?.institutionName || 'ScopeOS'}
+              </span>
+              <span className="text-[#B8B6BD]">/</span>
+              <span className="truncate">{selected}</span>
+            </div>
             <nav className="yeta-domain-tabs" aria-label="Workspace domain tabs">
               <button type="button" className={`yeta-domain-tab ${activeDomain === 'Overview' ? 'active' : ''}`} onClick={() => navigate('Overview')}>
                 Overview
@@ -875,7 +888,7 @@ export function CollegeWorkspace({
                       if (first) navigate(first)
                     }
                   }}
-                  placeholder="Search portal… (⌘K)"
+                  placeholder="Search anything… (⌘K)"
                 />
               </label>
               {searchFocused && searchQuery.trim().length > 0 && (
@@ -1025,14 +1038,14 @@ export function CollegeWorkspace({
                 <button
                   type="button"
                   onClick={() => navigate('Overview')}
-                  className="hover:text-slate-900 transition-colors"
+                  className="hover:text-[#171717] transition-colors"
                 >
                   {membership?.institutionName ?? 'ScopeOS'}
                 </button>
                 <span>/</span>
                 <span>{currentSection?.domain ?? 'Workspace'}</span>
                 <span>/</span>
-                <span className="text-slate-900">{selected}</span>
+                <span className="text-[#171717]">{selected}</span>
               </div>
               {currentProfile?.last_login_at && (
                 <span className="pastel-badge pastel-badge-slate">
@@ -1209,6 +1222,7 @@ export function CollegeWorkspace({
                     teacherCount={activeTeacherCount}
                     loans={loans}
                     copies={copies}
+                    pendingLeavesCount={erp.staffLeaves.filter(l => l.status === 'pending').length}
                     onNavigate={navigate}
                     onSignIn={() => setLoginOpen(true)}
                   />
@@ -1505,11 +1519,70 @@ export function CollegeWorkspace({
           )}
 
           <footer className="page-footer">
-            <span>© ScopeOS (<a href="https://scopeos.com.np" target="_blank" rel="noreferrer" className="underline decoration-slate-300 hover:text-slate-900">scopeos.com.np</a>){membership?.institutionName ? ` · ${membership.institutionName}` : ''}</span>
-            <span><ShieldCheck size={14} /> Tenant-scoped · RBAC &amp; RLS verified · {foundation?.settings?.timezone || 'Asia/Kathmandu'}</span>
+            <span>© ScopeOS (<a href="https://scopeos.com.np" target="_blank" rel="noreferrer" className="underline decoration-[#D9D7DC] hover:text-[#17171A]">scopeos.com.np</a>){membership?.institutionName ? ` · ${membership.institutionName}` : ''}</span>
+            <span><ShieldCheck size={14} strokeWidth={1.6} /> Tenant-scoped · RBAC &amp; RLS verified · {foundation?.settings?.timezone || 'Asia/Kathmandu'}</span>
           </footer>
         </main>
       </div>
+
+      {/* Floating Glass Mobile Bottom Navigation (Artboards 06–09) */}
+      <nav className="mobile-glass-bottom-nav" aria-label="Mobile quick navigation">
+        <button
+          type="button"
+          className={`mobile-bottom-tab ${selected === 'Overview' ? 'active' : ''}`}
+          onClick={() => navigate('Overview')}
+        >
+          <Activity size={18} strokeWidth={1.7} />
+          <span>Home</span>
+        </button>
+        {(() => {
+          const academicTarget =
+            visibleSections.find(s => s.target === 'Exams' || s.label === 'Exams')?.label ??
+            visibleSections.find(s => s.domain === 'Academics' && s.label !== 'Institution setup')?.label ??
+            visibleSections.find(s => s.domain === 'Operations')?.label ??
+            'Overview'
+          const academicLabel =
+            academicTarget.toLowerCase().includes('fee') ? 'Finance' : 'Academics'
+          const isAcadActive =
+            selected === academicTarget ||
+            (currentSection?.domain === 'Academics' && selected !== 'Overview')
+          return (
+            <button
+              type="button"
+              className={`mobile-bottom-tab ${isAcadActive ? 'active' : ''}`}
+              onClick={() => navigate(academicTarget)}
+            >
+              <CalendarDays size={18} strokeWidth={1.7} />
+              <span>{academicLabel}</span>
+            </button>
+          )
+        })()}
+        {(() => {
+          const activityTarget =
+            visibleSections.find(s => s.label === 'Messages' || s.target === 'Messages')?.label ??
+            visibleSections.find(s => s.label === 'Notices' || s.target === 'Notices')?.label ??
+            'Overview'
+          const isActActive = selected === activityTarget || selected === 'Notices' || selected === 'Messages'
+          return (
+            <button
+              type="button"
+              className={`mobile-bottom-tab ${isActActive ? 'active' : ''}`}
+              onClick={() => navigate(activityTarget)}
+            >
+              <MessageSquare size={18} strokeWidth={1.7} />
+              <span>Activity</span>
+            </button>
+          )
+        })()}
+        <button
+          type="button"
+          className={`mobile-bottom-tab ${securityModalOpen ? 'active' : ''}`}
+          onClick={() => (email ? setSecurityModalOpen(true) : setLoginOpen(true))}
+        >
+          <UserCheck size={18} strokeWidth={1.7} />
+          <span>{email ? 'Profile' : 'Sign in'}</span>
+        </button>
+      </nav>
 
       {drawerOpen && (
         <>

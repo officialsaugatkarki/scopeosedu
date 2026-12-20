@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight,
+  ArrowUpRight,
   Banknote,
   Bell,
   BookOpen,
@@ -17,7 +18,6 @@ import {
   FileBarChart,
   FileText,
   FolderLock,
-  GraduationCap,
   KeyRound,
   Layers,
   LibraryBig,
@@ -26,7 +26,6 @@ import {
   MessageSquare,
   ShieldCheck,
   UserCheck,
-  Users,
   UsersRound,
   Video,
   WalletCards,
@@ -39,7 +38,7 @@ import type { PublicSubscriptionPlan } from '@/lib/public-requests'
 import { formatCurrencyMinor } from '@/lib/platform-commercial'
 
 const NAV_LINKS = [
-  { href: '#product', label: 'Product' },
+  { href: '#product', label: 'Platform' },
   { href: '#solutions', label: 'Solutions' },
   { href: '#features', label: 'Features' },
   { href: '#security', label: 'Security' },
@@ -62,43 +61,47 @@ const PLATFORM_AREAS = [
 ]
 
 const FEATURES = [
-  { icon: UsersRound, title: 'Student Information System', desc: 'Profiles, student IDs, program/class/section placement, enrollment history, guardian linking, and transfer records.' },
-  { icon: ClipboardList, title: 'Admissions & Enrollment', desc: 'Inquiry registers, admission workflows, applicant tracking, and structured conversion into active student records.' },
-  { icon: ClipboardCheck, title: 'Attendance Management', desc: 'Daily and class attendance, bulk marking, correction workflows, absence visibility, and attendance reporting.' },
-  { icon: CalendarDays, title: 'Timetable & Scheduling', desc: 'Academic calendars, class schedules, room/teacher allocation, and database-backed conflict prevention.' },
-  { icon: FileText, title: 'Examinations & Results', desc: 'Exam setup, grading scales, marks entry, controlled publication, and marksheet exports. Unpublished results stay private.' },
-  { icon: BookOpen, title: 'Assignments & Evaluation', desc: 'Assignment publishing, file attachments, deadlines, student submissions, rubric evaluation, and teacher feedback.' },
-  { icon: Video, title: 'Live Classes & Meetings', desc: 'Built-in classroom scheduling, authorized joins, waiting room, chat, raise-hand, and attendance sync. WebRTC media requires LiveKit/Jitsi configuration.' },
-  { icon: MessageSquare, title: 'Teacher & Parent Communication', desc: 'Relationship-scoped messaging so parents see only their child’s assigned teachers and teachers see only verified guardians.' },
-  { icon: Layers, title: 'Student Learning Groups', desc: 'Institution-approved class and subject study groups with teacher/admin oversight and no unrestricted student private DMs.' },
-  { icon: WalletCards, title: 'Fee Management & Accounting', desc: 'Fee structures, invoices, scholarships, payment recording, printable receipts, expenses, vouchers, and chart of accounts.' },
-  { icon: Banknote, title: 'Human Resources & Payroll', desc: 'Employee records, department assignments, staff attendance, leave requests, loans/advances, payroll periods, and salary records.' },
-  { icon: LibraryBig, title: 'Library Management', desc: 'Categories, book catalog, physical copy tracking, issue/return loans, overdue tracking, and student borrowing history.' },
-  { icon: Bell, title: 'Notices & Official Circulars', desc: 'Full notice detail view, scanned JPEG/PNG/WebP/PDF attachments, version history, publishing permissions, and explicit acknowledgements.' },
-  { icon: FileBarChart, title: 'Institutional Reports', desc: 'Operational summaries and authorized CSV/document exports across academics, attendance, finance, HR, and library.' },
-  { icon: FolderLock, title: 'Private Document Management', desc: 'Signed URL upload/download for institutional files, scanned notices, and submissions—never exposed via public buckets.' },
-  { icon: Bell, title: 'Notifications & Reminders', desc: 'In-app notification center for notices, messages, live classes, and academic events with read tracking and delivery logs.' },
-  { icon: KeyRound, title: 'Role-Based Access Control', desc: 'Granular module permissions, data scopes, and custom institutional roles with server-side and database-level enforcement.' },
-  { icon: Building2, title: 'Multi-Institution Management', desc: 'Tenant-isolated workspaces, platform-level Super Admin provisioning, subscription contracts, invoicing, and institutional monitoring.' },
+  { icon: UsersRound, category: 'Academics', title: 'Student Information System', desc: 'Profiles, student IDs, program/class/section placement, enrollment history, guardian linking, and transfer records.' },
+  { icon: ClipboardList, category: 'Academics', title: 'Admissions & Enrollment', desc: 'Inquiry registers, admission workflows, applicant tracking, and structured conversion into active student records.' },
+  { icon: ClipboardCheck, category: 'Academics', title: 'Attendance Management', desc: 'Daily and class attendance, bulk marking, correction workflows, absence visibility, and attendance reporting.' },
+  { icon: CalendarDays, category: 'Academics', title: 'Timetable & Scheduling', desc: 'Academic calendars, class schedules, room/teacher allocation, and database-backed conflict prevention.' },
+  { icon: FileText, category: 'Academics', title: 'Examinations & Results', desc: 'Exam setup, grading scales, marks entry, controlled publication, and marksheet exports. Unpublished results stay private.' },
+  { icon: BookOpen, category: 'Academics', title: 'Assignments & Evaluation', desc: 'Assignment publishing, file attachments, deadlines, student submissions, rubric evaluation, and teacher feedback.' },
+  { icon: Video, category: 'Collaboration', title: 'Live Classes & Meetings', desc: 'Built-in classroom scheduling, authorized joins, waiting room, chat, raise-hand, and attendance sync. WebRTC media requires LiveKit/Jitsi configuration.' },
+  { icon: MessageSquare, category: 'Collaboration', title: 'Teacher & Parent Communication', desc: 'Relationship-scoped messaging so parents see only their child’s assigned teachers and teachers see only verified guardians.' },
+  { icon: Layers, category: 'Collaboration', title: 'Student Learning Groups', desc: 'Institution-approved class and subject study groups with teacher/admin oversight and no unrestricted student private DMs.' },
+  { icon: WalletCards, category: 'Operations', title: 'Fee Management & Accounting', desc: 'Fee structures, invoices, scholarships, payment recording, printable receipts, expenses, vouchers, and chart of accounts.' },
+  { icon: Banknote, category: 'Operations', title: 'Human Resources & Payroll', desc: 'Employee records, department assignments, staff attendance, leave requests, loans/advances, payroll periods, and salary records.' },
+  { icon: LibraryBig, category: 'Operations', title: 'Library Management', desc: 'Categories, book catalog, physical copy tracking, issue/return loans, overdue tracking, and student borrowing history.' },
+  { icon: Bell, category: 'Governance', title: 'Notices & Official Circulars', desc: 'Full notice detail view, scanned JPEG/PNG/WebP/PDF attachments, version history, publishing permissions, and explicit acknowledgements.' },
+  { icon: FileBarChart, category: 'Operations', title: 'Institutional Reports', desc: 'Operational summaries and authorized CSV/document exports across academics, attendance, finance, HR, and library.' },
+  { icon: FolderLock, category: 'Governance', title: 'Private Document Management', desc: 'Signed URL upload/download for institutional files, scanned notices, and submissions—never exposed via public buckets.' },
+  { icon: Bell, category: 'Collaboration', title: 'Notifications & Reminders', desc: 'In-app notification center for notices, messages, live classes, and academic events with read tracking and delivery logs.' },
+  { icon: KeyRound, category: 'Governance', title: 'Role-Based Access Control', desc: 'Granular module permissions, data scopes, and custom institutional roles with server-side and database-level enforcement.' },
+  { icon: Building2, category: 'Governance', title: 'Multi-Institution Management', desc: 'Tenant-isolated workspaces, platform-level Super Admin provisioning, subscription contracts, invoicing, and institutional monitoring.' },
 ]
 
 const INSTITUTION_SOLUTIONS = [
   {
+    code: '01',
     title: 'Schools',
     desc: 'Organize grades, sections, class teachers, subject teachers, daily attendance, parent communication, notices, fees, and library operations without hardcoding grade levels.',
     items: ['Grades & multi-section structure', 'Verified parent-teacher directory', 'Daily attendance & scanned circulars'],
   },
   {
+    code: '02',
     title: 'Colleges',
     desc: 'Manage departments, multi-year programs, semesters, faculty assignments, internal assessments, examination results, fee ledgers, and staff payroll in one environment.',
     items: ['Programs, semesters & departments', 'Subject assignments & exam workflows', 'Accounts, HR & payroll coordination'],
   },
   {
+    code: '03',
     title: 'Universities',
     desc: 'Coordinate multiple departments, flexible custom roles, cross-team publishing permissions, institutional oversight, and auditable administrative records.',
     items: ['Custom role & permission builder', 'Versioned official circulars', 'Scoped administrative access'],
   },
   {
+    code: '04',
     title: 'Training Institutes & Academies',
     desc: 'Run structured cohorts, attendance tracking, assignments, live virtual classes, fee invoicing, and staff records with adaptable terminology.',
     items: ['Cohort & schedule management', 'Live classroom attendance sync', 'Multi-currency billing configuration'],
@@ -106,24 +109,24 @@ const INSTITUTION_SOLUTIONS = [
 ]
 
 const ROLE_SOLUTIONS = [
-  { role: 'Principals', desc: 'Executive visibility across academics, staff, notices, approvals, and institutional operations.' },
-  { role: 'Administrators', desc: 'Full institutional configuration: academic structure, relationships, custom roles, permissions, and policies.' },
-  { role: 'Teachers', desc: 'Class rosters, attendance, assignments, exams, live classes, and verified guardian communication.' },
-  { role: 'Students', desc: 'Learning-focused workspace for schedules, assignments, exams, study groups, live classes, and library loans.' },
-  { role: 'Parents & Guardians', desc: 'Verified access to linked children, teacher directories, official notices, results, and fee records.' },
-  { role: 'Accounts Departments', desc: 'Fee structures, invoices, payments, receipts, expenses, accounting vouchers, and parent billing messages.' },
-  { role: 'HR Departments', desc: 'Staff directory, department placements, attendance, leave management, and payroll administration.' },
-  { role: 'Librarians', desc: 'Catalog management, copy inventory, borrowing/returns, overdue monitoring, and library notices.' },
+  { role: 'Principals', scope: 'Executive', desc: 'Visibility across academics, staff, notices, approvals, and institutional operations.' },
+  { role: 'Administrators', scope: 'Governance', desc: 'Full configuration: academic structure, relationships, custom roles, permissions, and policies.' },
+  { role: 'Teachers', scope: 'Academic', desc: 'Class rosters, attendance, assignments, exams, live classes, and verified guardian communication.' },
+  { role: 'Students', scope: 'Learning', desc: 'Schedules, assignments, exams, approved study groups, live classes, and library loans.' },
+  { role: 'Parents & Guardians', scope: 'Family', desc: 'Verified access to linked children, teacher directories, official notices, results, and fee records.' },
+  { role: 'Accounts Departments', scope: 'Finance', desc: 'Fee structures, invoices, payments, receipts, expenses, accounting vouchers, and billing messages.' },
+  { role: 'HR Departments', scope: 'Personnel', desc: 'Staff directory, department placements, attendance, leave management, and payroll administration.' },
+  { role: 'Librarians', scope: 'Collection', desc: 'Catalog management, copy inventory, borrowing/returns, overdue monitoring, and library notices.' },
 ]
 
 const ONBOARDING_STEPS = [
-  { step: 1, title: 'Institution contacts ScopeOS', desc: 'Submit a demo or onboarding inquiry detailing your institution type, size, and requirements.' },
-  { step: 2, title: 'ScopeOS creates & activates the institution', desc: 'Our platform team verifies the institution and prepares an isolated tenant workspace.' },
-  { step: 3, title: 'Initial administrator is provisioned', desc: 'ScopeOS Super Admin creates the primary institutional administrator account and sends a secure invitation.' },
-  { step: 4, title: 'Administrator configures structure', desc: 'Set institutional identity, academic years, departments, programs, classes, sections, subjects, and policies.' },
-  { step: 5, title: 'Staff accounts & custom roles are created', desc: 'Invite faculty and department staff with predefined templates or granular custom module permissions.' },
-  { step: 6, title: 'Teachers, students & parents are connected', desc: 'Enroll students, assign teachers to classes and subjects, and verify parent/guardian relationships.' },
-  { step: 7, title: 'Institution begins operating on ScopeOS', desc: 'Daily academics, communication, notices, finance, HR, and library workflows run inside one connected system.' },
+  { step: '01', title: 'Institution contacts ScopeOS', desc: 'Submit a demo or onboarding inquiry detailing your institution type, size, and structure.' },
+  { step: '02', title: 'Workspace provisioned', desc: 'Our platform team verifies the institution and prepares an isolated tenant workspace.' },
+  { step: '03', title: 'Primary admin invited', desc: 'ScopeOS provisions the initial institutional administrator account with secure access.' },
+  { step: '04', title: 'Academic structure set', desc: 'Configure identity, years, departments, programs, classes, sections, subjects, and policies.' },
+  { step: '05', title: 'Staff & roles invited', desc: 'Assign predefined templates or custom module permissions across every department.' },
+  { step: '06', title: 'Relationships connected', desc: 'Enroll students, assign teachers to classes and subjects, and verify guardian links.' },
+  { step: '07', title: 'Daily operations begin', desc: 'Academics, communication, notices, finance, HR, and library run in one unified system.' },
 ]
 
 const SECURITY_CONTROLS = [
@@ -156,7 +159,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'How does ScopeOS protect student and institutional data?',
-    a: 'Access is enforced with PostgreSQL Row Level Security, tenant isolation, relationship-based queries (for example, parent-to-child verification), private signed-URL document storage, and audit logs. We do not claim third-party certifications we have not obtained.',
+    a: 'Access is enforced with PostgreSQL Row Level Security, tenant isolation, relationship-based queries (for example, parent-to-child verification), private signed-URL document storage, and audit logs. We do not claim unobtained third-party certifications.',
   },
   {
     q: 'How does pricing work?',
@@ -180,6 +183,15 @@ const FAQ_ITEMS = [
   },
 ]
 
+const INSTITUTION_CATEGORIES = [
+  'Schools',
+  'Colleges',
+  'Universities',
+  'Academies',
+  'Training Institutes',
+  'Multi-Campus Networks',
+]
+
 export function PublicLandingPage({
   plans = [],
   authError = false,
@@ -193,21 +205,21 @@ export function PublicLandingPage({
   const [signInOpen, setSignInOpen] = useState(false)
   const [demoModal, setDemoModal] = useState<'demo' | 'contact' | 'sales' | null>(null)
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly')
+  const [solutionTab, setSolutionTab] = useState<'institutions' | 'roles'>('institutions')
   const [openFaq, setOpenFaq] = useState<number | null>(0)
 
   return (
-    <div className="min-h-screen bg-[#f6f7fa] text-[#161b26]">
-      {/* Accessible Skip Link */}
+    <div className="min-h-screen scopeos-glass-bg text-[#17171A]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#101f38] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#17171A] focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
       >
         Skip to main content
       </a>
 
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-[#e6ebf2] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-[68px] max-w-[1220px] items-center justify-between gap-4 px-5">
+      {/* Floating Frosted Glass Header (Artboard 00_Public_Website.svg) */}
+      <div className="sticky top-0 z-30 px-3 sm:px-6 pt-3">
+        <header className="glass-panel mx-auto flex h-[68px] max-w-[1332px] items-center justify-between gap-4 rounded-[26px] px-5 sm:px-7">
           <a href="#" className="shrink-0" aria-label="ScopeOS home">
             <ScopeOsLogo />
           </a>
@@ -217,7 +229,7 @@ export function PublicLandingPage({
               <a
                 key={link.href}
                 href={link.href}
-                className="text-[13.5px] font-medium text-[#4c566a] transition hover:text-[#101f38]"
+                className="text-[13.5px] font-medium text-[#5D5B62] transition-colors hover:text-[#17171A]"
               >
                 {link.label}
               </a>
@@ -228,16 +240,16 @@ export function PublicLandingPage({
             <button
               type="button"
               onClick={() => setSignInOpen(true)}
-              className="rounded-xl border border-[#cfd7e6] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#101f38] transition hover:bg-[#f0f3f8]"
+              className="rounded-full border border-white/90 bg-white/75 px-4 py-2 text-[13px] font-semibold text-[#29292D] shadow-[0_4px_14px_rgba(23,23,26,0.05)] transition hover:bg-white"
             >
-              Sign In
+              Sign in
             </button>
             <button
               type="button"
               onClick={() => setDemoModal('demo')}
-              className="rounded-xl bg-[#101f38] px-4 py-2 text-[13.5px] font-semibold text-white transition hover:bg-[#1b365d]"
+              className="rounded-full bg-[#17171A] px-5 py-2 text-[13px] font-semibold text-white shadow-[0_6px_18px_rgba(23,23,26,0.16)] transition hover:bg-[#29292D]"
             >
-              Request a Demo
+              Request demo
             </button>
           </div>
 
@@ -246,40 +258,39 @@ export function PublicLandingPage({
             onClick={() => setMobileMenuOpen(v => !v)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#dfe5ef] text-[#101f38] lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/90 bg-white/75 text-[#17171A] lg:hidden"
           >
-            {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
-        </div>
+        </header>
 
-        {/* Mobile Drawer */}
         {mobileMenuOpen && (
           <nav
             aria-label="Mobile navigation"
-            className="border-t border-[#e6ebf2] bg-white px-5 py-4 lg:hidden"
+            className="glass-readable mx-auto mt-2 max-w-[1332px] rounded-[22px] p-5 lg:hidden"
           >
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col divide-y divide-[#DEDDE0]/60">
               {NAV_LINKS.map(link => (
                 <a
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-lg px-3 py-2 text-[14px] font-medium text-[#2d3748] hover:bg-[#f0f3f8]"
+                  className="py-3 text-[15px] font-medium text-[#29292D] hover:text-[#17171A]"
                 >
                   {link.label}
                 </a>
               ))}
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[#e6ebf2] pt-4">
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false)
                   setSignInOpen(true)
                 }}
-                className="rounded-xl border border-[#cfd7e6] bg-white px-3 py-2.5 text-[13.5px] font-semibold text-[#101f38]"
+                className="rounded-full border border-[#D9D7DC] bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#17171A]"
               >
-                Sign In
+                Sign in
               </button>
               <button
                 type="button"
@@ -287,420 +298,450 @@ export function PublicLandingPage({
                   setMobileMenuOpen(false)
                   setDemoModal('demo')
                 }}
-                className="rounded-xl bg-[#101f38] px-3 py-2.5 text-[13.5px] font-semibold text-white"
+                className="rounded-full bg-[#17171A] px-4 py-2.5 text-[13.5px] font-semibold text-white"
               >
-                Request a Demo
+                Request demo
               </button>
             </div>
           </nav>
         )}
-      </header>
+      </div>
 
-      <main id="main-content">
+      <main id="main-content" className="relative z-10">
         {configMissing && (
           <div
             role="status"
-            className="border-b border-[#f7e3b5] bg-[#fef7e6] px-5 py-2.5 text-center text-[13px] font-medium text-[#92400e]"
+            className="mx-auto mt-4 max-w-[1332px] px-5"
           >
-            Authentication services are temporarily unavailable while this deployment is being configured.
+            <div className="rounded-2xl border border-[#E8DAC0] bg-[#FAF6EE]/95 px-5 py-3 text-center text-[13.5px] font-medium text-[#7A5416]">
+              Authentication services are temporarily unavailable while this deployment is being configured.
+            </div>
           </div>
         )}
         {authError && !configMissing && (
           <div
             role="alert"
-            className="border-b border-[#f7c8c0] bg-[#fff1ee] px-5 py-2.5 text-center text-[13px] font-medium text-[#b91c1c]"
+            className="mx-auto mt-4 max-w-[1332px] px-5"
           >
-            Your session could not be verified. Please sign in again to access your institutional workspace.
+            <div className="rounded-2xl border border-[#E8CDCD] bg-[#FCF4F4]/95 px-5 py-3 text-center text-[13.5px] font-medium text-[#7D2C2C]">
+              Your session could not be verified. Please sign in again to access your institutional workspace.
+            </div>
           </div>
         )}
 
-        {/* Hero Section */}
-        <section className="border-b border-[#e6ebf2] bg-white">
-          <div className="mx-auto grid max-w-[1220px] items-center gap-12 px-5 py-16 lg:grid-cols-12 lg:py-22">
-            <div className="lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#d6e5ff] bg-[#edf4ff] px-3.5 py-1 text-[12px] font-semibold text-[#1b365d]">
-                <GraduationCap size={14} /> Multi-tenant education management platform
-              </div>
-              <h1 className="mt-5 text-[36px] font-bold leading-[1.12] tracking-[-0.03em] text-[#101f38] sm:text-[46px] lg:text-[50px]">
+        {/* Hero Section (00_Public_Website.svg + 10_Mobile_Public_Website.svg) */}
+        <section className="mx-auto max-w-[1332px] px-5 pt-12 pb-16 sm:px-8 lg:pt-16 lg:pb-22">
+          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+            {/* Left Copy Column */}
+            <div className="lg:col-span-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#77757D]">
+                A more connected way to run education
+              </p>
+              <h1 className="mt-5 text-[42px] font-semibold leading-[1.04] tracking-[-0.035em] text-[#17171A] sm:text-[54px] lg:text-[60px]">
                 One connected platform. Every part of education.
               </h1>
-              <p className="mt-5 max-w-[540px] text-[16.5px] leading-[1.65] text-[#4c566a]">
-                ScopeOS brings academic management, institutional operations, communication, finance
-                and everyday learning into one connected environment.
+              <p className="mt-6 max-w-[440px] text-[16px] leading-[1.6] text-[#77757D]">
+                One considered workspace for institutional operations, academics, finance, communication, and the relationships between them.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+
+              <div className="mt-9 flex flex-wrap items-center gap-3">
                 <a
                   href="#product"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#101f38] px-5 py-3 text-[14.5px] font-semibold text-white transition hover:bg-[#1b365d]"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#17171A] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_10px_26px_rgba(23,23,26,0.18)] transition hover:bg-[#29292D]"
                 >
-                  Explore ScopeOS <ArrowRight size={16} />
+                  Explore ScopeOS <ArrowUpRight size={15} />
                 </a>
                 <button
                   type="button"
                   onClick={() => setDemoModal('demo')}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#cfd7e6] bg-white px-5 py-3 text-[14.5px] font-semibold text-[#101f38] transition hover:bg-[#f0f3f8]"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/95 bg-white/75 backdrop-blur-md px-6 py-3 text-[14px] font-semibold text-[#29292D] shadow-[0_6px_20px_rgba(23,23,26,0.06)] transition hover:bg-white"
                 >
-                  Request a Demo
+                  Request a demo
                 </button>
               </div>
-              <p className="mt-6 text-[12.5px] text-[#5f6b7e]">
-                Designed for schools, colleges, universities, and academies. Role-scoped workspaces
-                with PostgreSQL row-level isolation.
-              </p>
+
+              <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[#77757D]">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck size={14} className="text-[#29292D]" strokeWidth={1.75} />
+                  Tenant-isolated architecture
+                </span>
+                <span className="hidden sm:inline text-[#D9D7DC]">/</span>
+                <span>Role &amp; relationship-based access</span>
+              </div>
             </div>
 
-            {/* Honest Product Interface Preview (NO fake metrics!) */}
-            <div className="lg:col-span-6">
-              <div
-                className="overflow-hidden rounded-2xl border border-[#cfd7e6] bg-[#f6f7fa] shadow-[0_24px_56px_rgba(16,31,56,0.12)]"
-                role="img"
-                aria-label="Illustrative layout preview of the ScopeOS institutional workspace showing role navigation, relationship directory, notices, and academic modules"
-              >
-                <div className="flex items-center justify-between border-b border-[#dfe5ef] bg-[#101f38] px-4 py-2.5 text-white">
+            {/* Right Layered Frosted Glass Workspace Preview (Artboard 00_Public_Website.svg) */}
+            <div className="lg:col-span-7">
+              <div className="glass-panel rounded-[30px] p-4 sm:p-5">
+                {/* Inner Top Bar */}
+                <div className="glass-panel-soft rounded-[18px] px-4 py-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/30" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/30" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/30" />
-                    <span className="ml-2 text-[11.5px] font-semibold tracking-wide text-white/90">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#D6D4D9]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#D6D4D9]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#D6D4D9]" />
+                    <span className="ml-2 text-[12.5px] font-semibold text-[#55545A]">
                       ScopeOS Workspace
                     </span>
                   </div>
-                  <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10.5px] font-medium text-[#c5d9f5]">
-                    Interface Preview
+                  <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#8B8990]">
+                    Illustrative preview
                   </span>
                 </div>
 
-                <div className="grid sm:grid-cols-12">
-                  {/* Mock Sidebar */}
-                  <div className="border-b border-[#dfe5ef] bg-white p-3 sm:col-span-4 sm:border-b-0 sm:border-r">
-                    <p className="px-2 pb-1.5 text-[10px] font-bold tracking-[0.09em] text-[#687385] uppercase">
-                      Workspace
+                {/* Inner Shell Grid */}
+                <div className="mt-4 grid gap-4 md:grid-cols-12">
+                  {/* Mini Glass Sidebar */}
+                  <div className="hidden md:flex md:col-span-4 lg:col-span-3 glass-panel-soft rounded-[20px] p-3 flex-col gap-1 text-[12.5px]">
+                    {[
+                      { label: 'Overview', active: true },
+                      { label: 'Institution setup' },
+                      { label: 'Students & parents' },
+                      { label: 'Teachers & staff' },
+                      { label: 'Attendance & exams' },
+                      { label: 'Messages' },
+                      { label: 'Official notices' },
+                      { label: 'Fees & accounting' },
+                    ].map(item => (
+                      <div
+                        key={item.label}
+                        className={`rounded-[10px] px-3 py-2 truncate ${
+                          item.active
+                            ? 'bg-white/95 font-semibold text-[#17171A] shadow-xs'
+                            : 'text-[#5C5A61]'
+                        }`}
+                      >
+                        {item.label}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Mini Main Dashboard */}
+                  <div className="md:col-span-8 lg:col-span-9 flex flex-col gap-3.5">
+                    <p className="text-[17px] font-semibold tracking-[-0.02em] text-[#17171A] px-1">
+                      Institution overview
                     </p>
-                    <div className="space-y-1 text-[12px]">
+
+                    <div className="grid grid-cols-3 gap-3">
                       {[
-                        { label: 'Overview', active: true },
-                        { label: 'Institution Setup', active: false },
-                        { label: 'Students & Parents', active: false },
-                        { label: 'Teachers & Staff', active: false },
-                        { label: 'Attendance & Exams', active: false },
-                        { label: 'Live Classes', active: false },
-                        { label: 'Messages Directory', active: false },
-                        { label: 'Official Notices', active: false },
-                        { label: 'Fees & Accounting', active: false },
-                      ].map(item => (
-                        <div
-                          key={item.label}
-                          className={`rounded-lg px-2.5 py-1.5 font-medium ${
-                            item.active
-                              ? 'bg-[#ecf2fa] text-[#101f38] font-semibold'
-                              : 'text-[#5f6b7e]'
-                          }`}
-                        >
-                          {item.label}
+                        { label: 'Students', value: 'SIS', hint: 'Active records' },
+                        { label: 'Faculty', value: 'RBAC', hint: 'Scoped rosters' },
+                        { label: 'Attendance', value: 'Daily', hint: 'Live registers' },
+                      ].map(kpi => (
+                        <div key={kpi.label} className="glass-panel rounded-[16px] p-3.5">
+                          <span className="block text-[10px] font-bold uppercase tracking-[0.09em] text-[#929098]">
+                            {kpi.label}
+                          </span>
+                          <strong className="mt-2 block text-[20px] font-semibold tracking-[-0.02em] text-[#29292D]">
+                            {kpi.value}
+                          </strong>
+                          <span className="block text-[11px] text-[#77757D] mt-0.5 truncate">
+                            {kpi.hint}
+                          </span>
                         </div>
                       ))}
                     </div>
-                  </div>
 
-                  {/* Mock Main Canvas */}
-                  <div className="space-y-3 p-4 sm:col-span-8">
-                    <div className="rounded-xl border border-[#e6ebf2] bg-white p-3.5">
-                      <p className="text-[10px] font-bold tracking-[0.08em] text-[#355d91] uppercase">
-                        Relationship-Connected Modules
-                      </p>
-                      <p className="mt-1 text-[13.5px] font-bold text-[#101f38]">
-                        One assignment updates every workspace
-                      </p>
-                      <div className="mt-3 grid grid-cols-2 gap-2 text-[11.5px]">
-                        {[
-                          { label: 'Academic Roster', status: 'Synced' },
-                          { label: 'Parent Directory', status: 'Verified only' },
-                          { label: 'Notice Audience', status: 'Role-filtered' },
-                          { label: 'Access Control', status: 'RLS enforced' },
-                        ].map(cell => (
-                          <div
-                            key={cell.label}
-                            className="rounded-lg border border-[#e6ebf2] bg-[#f8f9fc] p-2"
-                          >
-                            <p className="font-semibold text-[#101f38]">{cell.label}</p>
-                            <p className="mt-0.5 text-[10.5px] text-[#047857] font-medium">
-                              {cell.status}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border border-[#e6ebf2] bg-white p-3.5">
-                      <div className="flex items-center justify-between">
-                        <p className="text-[12px] font-bold text-[#101f38]">Official Notice Center</p>
-                        <span className="rounded-full bg-[#edf4ff] px-2 py-0.5 text-[10px] font-semibold text-[#1d4ed8]">
-                          PDF &amp; Image Ready
+                    {/* Smooth Monochrome Activity Preview */}
+                    <div className="glass-panel rounded-[18px] p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[13px] font-semibold text-[#29292D]">
+                          Institution activity
+                        </span>
+                        <span className="text-[11px] font-medium text-[#77757D]">
+                          Connected modules
                         </span>
                       </div>
-                      <p className="mt-1 text-[11.5px] text-[#5f6b7e]">
-                        Full notice view · Scanned circular attachments · Version history · Explicit
-                        acknowledgements
-                      </p>
+                      <svg viewBox="0 0 360 92" className="w-full h-[84px]" aria-hidden="true">
+                        <defs>
+                          <linearGradient id="glassHeroCurve" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#29292D" stopOpacity="0.14" />
+                            <stop offset="100%" stopColor="#29292D" stopOpacity="0.0" />
+                          </linearGradient>
+                        </defs>
+                        <line x1="10" y1="22" x2="350" y2="22" stroke="#DEDDE0" strokeDasharray="3 6" />
+                        <line x1="10" y1="48" x2="350" y2="48" stroke="#DEDDE0" strokeDasharray="3 6" />
+                        <line x1="10" y1="74" x2="350" y2="74" stroke="#DEDDE0" strokeDasharray="3 6" />
+                        <path
+                          d="M12 72 C52 58 76 64 108 44 S162 56 196 36 S250 46 286 24 S326 30 348 16 L348 84 L12 84 Z"
+                          fill="url(#glassHeroCurve)"
+                        />
+                        <path
+                          d="M12 72 C52 58 76 64 108 44 S162 56 196 36 S250 46 286 24 S326 30 348 16"
+                          fill="none"
+                          stroke="#29292D"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                        />
+                      </svg>
                     </div>
 
-                    <div className="rounded-xl border border-[#e6ebf2] bg-white p-3.5">
-                      <p className="text-[12px] font-bold text-[#101f38]">Multi-Role Architecture</p>
-                      <div className="mt-2 flex flex-wrap gap-1.5 text-[10.5px] font-semibold text-[#254879]">
-                        {['Principal', 'Admin', 'Teacher', 'Student', 'Parent', 'Accounts', 'HR', 'Library'].map(r => (
-                          <span
-                            key={r}
-                            className="rounded-md border border-[#d6e5ff] bg-[#f4f7fc] px-2 py-0.5"
-                          >
-                            {r}
-                          </span>
-                        ))}
+                    {/* Needs Your Attention Preview */}
+                    <div className="glass-panel rounded-[16px] p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <strong className="block text-[13px] font-semibold text-[#17171A]">
+                          Needs your attention
+                        </strong>
+                        <p className="text-[12px] text-[#77757D] mt-0.5 truncate">
+                          Approvals · Open invoices · Verified guardian links
+                        </p>
                       </div>
+                      <span className="shrink-0 rounded-full bg-[#17171A] px-3 py-1 text-[11px] font-semibold text-white">
+                        Live data
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
-              <p className="mt-2.5 text-center text-[11.5px] text-[#687385]">
-                Illustrative interface structure — no fabricated customer metrics or institutional data shown.
-              </p>
             </div>
           </div>
-        </section>
 
-        {/* Platform Overview */}
-        <section id="product" className="mx-auto max-w-[1220px] px-5 py-18">
-          <div className="max-w-[700px]">
-            <p className="text-[11.5px] font-bold tracking-[0.1em] text-[#355d91] uppercase">
-              Platform Overview
-            </p>
-            <h2 className="mt-2 text-[30px] font-bold tracking-[-0.025em] text-[#101f38] sm:text-[36px]">
-              Ten connected departments working from shared records
-            </h2>
-            <p className="mt-3 text-[15.5px] leading-relaxed text-[#4c566a]">
-              When an administrator updates a student enrollment, teacher assignment, or verified
-              guardian link, the change flows directly into rosters, communication directories,
-              notices, attendance, and authorized reports—without duplicating records across tools.
-            </p>
-          </div>
-
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {PLATFORM_AREAS.map(area => (
-              <div
-                key={area.n}
-                className="rounded-2xl border border-[#e6ebf2] bg-white p-5 transition hover:border-[#cfd7e6] hover:shadow-sm"
-              >
-                <span className="font-mono text-[11.5px] font-semibold text-[#355d91]">
-                  {area.n}
-                </span>
-                <h3 className="mt-2 text-[14.5px] font-bold leading-snug text-[#101f38]">
-                  {area.title}
-                </h3>
-                <p className="mt-2 text-[12.5px] leading-relaxed text-[#5f6b7e]">{area.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Features Grid (18 Verified Features) */}
-        <section id="features" className="border-y border-[#e6ebf2] bg-white py-18">
-          <div className="mx-auto max-w-[1220px] px-5">
-            <div className="max-w-[700px]">
-              <p className="text-[11.5px] font-bold tracking-[0.1em] text-[#355d91] uppercase">
-                Capabilities
-              </p>
-              <h2 className="mt-2 text-[30px] font-bold tracking-[-0.025em] text-[#101f38] sm:text-[36px]">
-                Built for everyday institutional operations
-              </h2>
-              <p className="mt-3 text-[15.5px] leading-relaxed text-[#4c566a]">
-                Every module below corresponds to implemented ScopeOS functionality. External
-                infrastructure requirements (such as WebRTC video providers for Live Classes) are
-                clearly stated.
-              </p>
-            </div>
-
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map(feature => {
-                const Icon = feature.icon
-                return (
-                  <div
-                    key={feature.title}
-                    className="rounded-2xl border border-[#e6ebf2] bg-[#f8f9fc] p-5 transition hover:bg-white hover:shadow-sm"
-                  >
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#ecf2fa] text-[#1b365d]">
-                      <Icon size={19} />
-                    </div>
-                    <h3 className="mt-3.5 text-[15px] font-bold text-[#101f38]">{feature.title}</h3>
-                    <p className="mt-1.5 text-[13px] leading-relaxed text-[#5f6b7e]">
-                      {feature.desc}
-                    </p>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* Solutions by Institution & Role */}
-        <section id="solutions" className="mx-auto max-w-[1220px] px-5 py-18">
-          <div className="max-w-[700px]">
-            <p className="text-[11.5px] font-bold tracking-[0.1em] text-[#355d91] uppercase">
-              Solutions
-            </p>
-            <h2 className="mt-2 text-[30px] font-bold tracking-[-0.025em] text-[#101f38] sm:text-[36px]">
-              Configurable for every educational structure
-            </h2>
-            <p className="mt-3 text-[15.5px] leading-relaxed text-[#4c566a]">
-              ScopeOS is institution-independent. Schools, colleges, universities, and academies each
-              define their own academic hierarchy, departments, grading scales, and policies.
-            </p>
-          </div>
-
-          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {INSTITUTION_SOLUTIONS.map(item => (
-              <div
-                key={item.title}
-                className="flex flex-col rounded-2xl border border-[#e6ebf2] bg-white p-6"
-              >
-                <h3 className="text-[17px] font-bold text-[#101f38]">{item.title}</h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#4c566a]">{item.desc}</p>
-                <ul className="mt-4 space-y-2 border-t border-[#e7ecf3] pt-4 text-[12.5px] text-[#2d3748]">
-                  {item.items.map(point => (
-                    <li key={point} className="flex items-start gap-2">
-                      <Check size={14} className="mt-0.5 shrink-0 text-[#047857]" />
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
+          {/* Mobile Stacked Feature Cards (Artboard 10_Mobile_Public_Website.svg) */}
+          <div className="mt-10 grid gap-3 sm:grid-cols-3 lg:hidden">
+            {[
+              { title: 'Built around real school workflows', desc: 'Admissions, academics, finance and communication in one workspace.' },
+              { title: 'Role-based access', desc: 'Administrators · Teachers · Students · Guardians see what they need.' },
+              { title: 'Request an institutional demo', desc: 'Explore how ScopeOS fits your institution’s structure.' },
+            ].map(card => (
+              <div key={card.title} className="glass-panel rounded-[20px] p-5">
+                <h2 className="text-[15.5px] font-semibold text-[#17171A]">{card.title}</h2>
+                <p className="mt-1.5 text-[13.5px] text-[#77757D] leading-relaxed">{card.desc}</p>
               </div>
             ))}
           </div>
 
-          <div className="mt-14">
-            <h3 className="text-[22px] font-bold tracking-[-0.02em] text-[#101f38]">
-              Focused experiences by role
-            </h3>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {ROLE_SOLUTIONS.map(r => (
-                <div
-                  key={r.role}
-                  className="rounded-xl border border-[#e6ebf2] bg-white p-4"
-                >
-                  <p className="text-[13.5px] font-bold text-[#101f38]">{r.role}</p>
-                  <p className="mt-1 text-[12.5px] leading-relaxed text-[#5f6b7e]">{r.desc}</p>
-                </div>
+          {/* Quiet Category Strip */}
+          <div className="mt-14 border-t border-[#D9D7DC]/70 pt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8B8990]">
+              Built around how institutions actually work
+            </span>
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[13.5px] font-medium text-[#5D5B62]">
+              {INSTITUTION_CATEGORIES.map(item => (
+                <span key={item}>{item}</span>
               ))}
             </div>
           </div>
         </section>
 
-        {/* How It Works */}
-        <section className="border-y border-[#e6ebf2] bg-white py-18">
-          <div className="mx-auto max-w-[1220px] px-5">
-            <div className="max-w-[680px]">
-              <p className="text-[11.5px] font-bold tracking-[0.1em] text-[#355d91] uppercase">
-                How It Works
+        {/* Section 1: Platform Overview */}
+        <section id="product" className="mx-auto max-w-[1332px] px-5 py-16 sm:px-8 lg:py-22">
+          <div className="grid gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#77757D]">
+                01 / Platform Overview
               </p>
-              <h2 className="mt-2 text-[30px] font-bold tracking-[-0.025em] text-[#101f38] sm:text-[36px]">
-                Controlled institutional onboarding
+              <h2 className="mt-3 text-[34px] font-semibold leading-[1.08] tracking-[-0.03em] text-[#17171A] sm:text-[42px]">
+                Academics, operations and communication.
               </h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#4c566a]">
-                ScopeOS does not allow unrestricted public administrator registration. Every
-                institution is verified and provisioned in a clear, auditable sequence.
+              <p className="mt-4 max-w-[42ch] text-[15.5px] leading-[1.65] text-[#77757D]">
+                Connected records. Clear responsibilities. A calmer daily workflow across every department in your institution.
               </p>
             </div>
+            <div className="lg:col-span-7">
+              <div className="glass-readable rounded-[26px] p-5 sm:p-7 divide-y divide-[#DEDDE0]/70">
+                {PLATFORM_AREAS.map(area => (
+                  <div
+                    key={area.n}
+                    className="grid gap-2 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-5 first:pt-1 last:pb-1"
+                  >
+                    <span className="font-mono text-[12px] text-[#8B8990] sm:col-span-1">
+                      {area.n}
+                    </span>
+                    <h3 className="text-[15px] font-semibold text-[#17171A] sm:col-span-4">
+                      {area.title}
+                    </h3>
+                    <p className="text-[14px] leading-relaxed text-[#5D5B62] sm:col-span-7">
+                      {area.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
 
-            <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {ONBOARDING_STEPS.map(s => (
-                <li
-                  key={s.step}
-                  className="rounded-2xl border border-[#e6ebf2] bg-[#f8f9fc] p-5"
-                >
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#101f38] text-[12px] font-bold text-white">
-                    {s.step}
+        {/* Section 2: Solutions */}
+        <section id="solutions" className="mx-auto max-w-[1332px] px-5 py-16 sm:px-8 lg:py-22">
+          <div className="flex flex-wrap items-end justify-between gap-6 mb-8">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#77757D]">
+                02 / Solutions
+              </p>
+              <h2 className="mt-2 text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] text-[#17171A] sm:text-[40px]">
+                Purpose-built for every campus and role.
+              </h2>
+            </div>
+            <div className="glass-panel-soft inline-flex rounded-full p-1">
+              <button
+                type="button"
+                onClick={() => setSolutionTab('institutions')}
+                className={`rounded-full px-5 py-2 text-[13.5px] font-semibold transition ${
+                  solutionTab === 'institutions'
+                    ? 'bg-white text-[#17171A] shadow-xs'
+                    : 'text-[#5D5B62] hover:text-[#17171A]'
+                }`}
+              >
+                By institution
+              </button>
+              <button
+                type="button"
+                onClick={() => setSolutionTab('roles')}
+                className={`rounded-full px-5 py-2 text-[13.5px] font-semibold transition ${
+                  solutionTab === 'roles'
+                    ? 'bg-white text-[#17171A] shadow-xs'
+                    : 'text-[#5D5B62] hover:text-[#17171A]'
+                }`}
+              >
+                By role
+              </button>
+            </div>
+          </div>
+
+          {solutionTab === 'institutions' ? (
+            <div className="grid gap-5 md:grid-cols-2">
+              {INSTITUTION_SOLUTIONS.map(item => (
+                <div key={item.title} className="glass-panel rounded-[24px] p-7">
+                  <span className="font-mono text-[11.5px] text-[#8B8990]">{item.code}</span>
+                  <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em] text-[#17171A]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2.5 text-[14.5px] leading-relaxed text-[#5D5B62]">{item.desc}</p>
+                  <ul className="mt-5 space-y-2 text-[14px] text-[#29292D]">
+                    {item.items.map(point => (
+                      <li key={point} className="flex items-center gap-2.5">
+                        <Check size={14} className="shrink-0 text-[#17171A]" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="glass-readable rounded-[26px] p-5 sm:p-7 divide-y divide-[#DEDDE0]/70">
+              {ROLE_SOLUTIONS.map(row => (
+                <div key={row.role} className="grid gap-2 py-4 sm:grid-cols-12 sm:items-center sm:gap-5 first:pt-1 last:pb-1">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#8B8990] sm:col-span-2">
+                    {row.scope}
                   </span>
-                  <h3 className="mt-3 text-[14.5px] font-bold text-[#101f38]">{s.title}</h3>
-                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#5f6b7e]">{s.desc}</p>
-                </li>
+                  <h3 className="text-[15.5px] font-semibold text-[#17171A] sm:col-span-3">{row.role}</h3>
+                  <p className="text-[14px] text-[#5D5B62] sm:col-span-7">{row.desc}</p>
+                </div>
               ))}
-            </ol>
-          </div>
+            </div>
+          )}
         </section>
 
-        {/* Security & Privacy */}
-        <section id="security" className="bg-[#101f38] py-18 text-white">
-          <div className="mx-auto max-w-[1220px] px-5">
-            <div className="max-w-[700px]">
-              <p className="text-[11.5px] font-bold tracking-[0.1em] text-[#9fc0f2] uppercase">
-                Security &amp; Privacy
-              </p>
-              <h2 className="mt-2 text-[30px] font-bold tracking-[-0.025em] text-white sm:text-[36px]">
-                Security enforced at the database, not just the interface
-              </h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#c6d4e9]">
-                We document only controls implemented inside ScopeOS. We do not claim unobtained
-                third-party certifications such as ISO 27001 or SOC 2.
-              </p>
-            </div>
+        {/* Section 3: Complete Module Index */}
+        <section id="features" className="mx-auto max-w-[1332px] px-5 py-16 sm:px-8 lg:py-22">
+          <div className="max-w-[660px] mb-10">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#77757D]">
+              03 / Features &amp; Connected Modules
+            </p>
+            <h2 className="mt-2 text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] text-[#17171A] sm:text-[40px]">
+              Eighteen integrated capabilities, engineered as one system.
+            </h2>
+          </div>
 
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {SECURITY_CONTROLS.map(ctrl => {
-                const Icon = ctrl.icon
-                return (
-                  <div
-                    key={ctrl.title}
-                    className="rounded-2xl border border-white/12 bg-white/5 p-5"
-                  >
-                    <Icon size={20} className="text-[#9fc0f2]" />
-                    <h3 className="mt-3 text-[14.5px] font-bold text-white">{ctrl.title}</h3>
-                    <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#c6d4e9]">
-                      {ctrl.desc}
-                    </p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map(feat => {
+              const Icon = feat.icon
+              return (
+                <article
+                  key={feat.title}
+                  className="glass-panel rounded-[22px] p-6 transition hover:-translate-y-0.5 hover:bg-white/85"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="w-10 h-10 rounded-xl bg-white/85 border border-white grid place-items-center text-[#17171A] shadow-xs">
+                      <Icon size={18} strokeWidth={1.65} />
+                    </span>
+                    <span className="text-[10.5px] font-bold uppercase tracking-[0.09em] text-[#8B8990]">
+                      {feat.category}
+                    </span>
                   </div>
-                )
-              })}
-            </div>
+                  <h3 className="mt-4 text-[16px] font-semibold text-[#17171A]">{feat.title}</h3>
+                  <p className="mt-2 text-[14px] leading-relaxed text-[#5D5B62]">{feat.desc}</p>
+                </article>
+              )
+            })}
+          </div>
+        </section>
 
-            <div className="mt-8 flex flex-wrap gap-3 text-[13px]">
-              <Link
-                href="/legal/privacy"
-                className="rounded-xl border border-white/20 px-4 py-2 font-semibold text-white hover:bg-white/10"
-              >
-                Privacy Policy
-              </Link>
-              <Link
-                href="/data-request"
-                className="rounded-xl border border-white/20 px-4 py-2 font-semibold text-white hover:bg-white/10"
-              >
-                Data Deletion &amp; Correction Request
-              </Link>
+        {/* Section 4: Obsidian Security Band */}
+        <section id="security" className="mx-auto max-w-[1332px] px-5 py-16 sm:px-8">
+          <div className="glass-dark rounded-[30px] p-7 sm:p-12">
+            <div className="grid gap-10 lg:grid-cols-12">
+              <div className="lg:col-span-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B5B3BA]">
+                  04 / Security &amp; Permissions
+                </p>
+                <h2 className="mt-3 text-[32px] font-semibold leading-[1.08] tracking-[-0.03em] text-white sm:text-[38px]">
+                  Authorization enforced at the database layer.
+                </h2>
+                <p className="mt-4 text-[14.5px] leading-[1.65] text-[#C7C5CB]">
+                  Every query, mutation, and document download is verified against tenant scope, institutional role, and verified relationship links.
+                </p>
+                <p className="mt-5 rounded-2xl border border-white/15 bg-white/5 p-4 text-[13px] leading-relaxed text-[#D2D0D5]">
+                  Honest disclosure: We rely on open PostgreSQL RLS, server-side RBAC, MFA, signed storage, and audit logs. We do not claim unobtained third-party certifications.
+                </p>
+              </div>
+              <div className="lg:col-span-8 grid gap-4 sm:grid-cols-2">
+                {SECURITY_CONTROLS.map(ctrl => {
+                  const Icon = ctrl.icon
+                  return (
+                    <div key={ctrl.title} className="rounded-2xl border border-white/12 bg-white/6 p-5">
+                      <div className="flex items-center gap-2.5">
+                        <Icon size={16} strokeWidth={1.7} className="text-white" />
+                        <h3 className="text-[15px] font-semibold text-white">{ctrl.title}</h3>
+                      </div>
+                      <p className="mt-2 text-[13.5px] leading-relaxed text-[#C7C5CB]">{ctrl.desc}</p>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Pricing (Super Admin Configurable — Zero Invented Prices) */}
-        <section id="pricing" className="mx-auto max-w-[1220px] px-5 py-18">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-[660px]">
-              <p className="text-[11.5px] font-bold tracking-[0.1em] text-[#355d91] uppercase">
-                Pricing
+        {/* Section 5: Onboarding */}
+        <section className="mx-auto max-w-[1332px] px-5 py-16 sm:px-8">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#77757D]">
+            05 / Onboarding Process
+          </p>
+          <h2 className="mt-2 text-[30px] font-semibold tracking-[-0.03em] text-[#17171A] sm:text-[38px]">
+            Guided activation from inquiry to daily operation.
+          </h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {ONBOARDING_STEPS.map(item => (
+              <div key={item.step} className="glass-panel-soft rounded-[20px] p-5">
+                <span className="font-mono text-[12px] font-semibold text-[#77757D]">{item.step}</span>
+                <h3 className="mt-2 text-[15px] font-semibold text-[#17171A]">{item.title}</h3>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#5D5B62]">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Section 6: Pricing */}
+        <section id="pricing" className="mx-auto max-w-[1332px] px-5 py-16 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#77757D]">
+                06 / Pricing
               </p>
-              <h2 className="mt-2 text-[30px] font-bold tracking-[-0.025em] text-[#101f38] sm:text-[36px]">
-                Transparent, institution-configured plans
+              <h2 className="mt-2 text-[32px] font-semibold tracking-[-0.03em] text-[#17171A] sm:text-[40px]">
+                Structured institutional agreements.
               </h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#4c566a]">
-                Subscription plans, billing cycles, currencies, and negotiated discounts are managed
-                directly by the ScopeOS platform team—never hidden fees.
+              <p className="mt-2 max-w-[58ch] text-[15px] text-[#77757D]">
+                Every plan includes isolated tenant storage, database-level security, and guided institutional onboarding.
               </p>
             </div>
             {plans.length > 0 && (
-              <div className="inline-flex rounded-xl border border-[#dfe5ef] bg-white p-1">
+              <div className="glass-panel-soft inline-flex rounded-full p-1">
                 <button
                   type="button"
                   onClick={() => setBillingCycle('monthly')}
-                  className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
-                    billingCycle === 'monthly'
-                      ? 'bg-[#101f38] text-white'
-                      : 'text-[#5f6b7e] hover:text-[#101f38]'
+                  className={`rounded-full px-4 py-1.5 text-[13px] font-semibold ${
+                    billingCycle === 'monthly' ? 'bg-white text-[#17171A] shadow-xs' : 'text-[#5D5B62]'
                   }`}
                 >
                   Monthly
@@ -708,10 +749,8 @@ export function PublicLandingPage({
                 <button
                   type="button"
                   onClick={() => setBillingCycle('annual')}
-                  className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
-                    billingCycle === 'annual'
-                      ? 'bg-[#101f38] text-white'
-                      : 'text-[#5f6b7e] hover:text-[#101f38]'
+                  className={`rounded-full px-4 py-1.5 text-[13px] font-semibold ${
+                    billingCycle === 'annual' ? 'bg-white text-[#17171A] shadow-xs' : 'text-[#5D5B62]'
                   }`}
                 >
                   Annual
@@ -721,134 +760,107 @@ export function PublicLandingPage({
           </div>
 
           {plans.length > 0 ? (
-            <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-9 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {plans.map(plan => {
-                const amount =
-                  billingCycle === 'annual' ? plan.annual_price_minor : plan.monthly_price_minor
+                const amountMinor = billingCycle === 'annual' ? plan.annual_price_minor : plan.monthly_price_minor
                 return (
-                  <div
-                    key={plan.id}
-                    className="flex flex-col rounded-2xl border border-[#dfe5ef] bg-white p-6"
-                  >
-                    <h3 className="text-[19px] font-bold text-[#101f38]">{plan.name}</h3>
-                    {plan.description && (
-                      <p className="mt-1 text-[13px] text-[#5f6b7e]">{plan.description}</p>
-                    )}
-                    <div className="mt-5 border-b border-[#e7ecf3] pb-5">
-                      <p className="text-[30px] font-bold tracking-[-0.02em] text-[#101f38]">
-                        {formatCurrencyMinor(amount, plan.currency_code)}
-                      </p>
-                      <p className="text-[12px] text-[#5f6b7e]">
-                        per {billingCycle === 'annual' ? 'year' : 'month'} · {plan.trial_days > 0 ? `${plan.trial_days}-day trial available` : 'custom billing terms'}
-                      </p>
+                  <div key={plan.id} className="glass-panel flex flex-col rounded-[24px] p-7">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#77757D]">{plan.code}</p>
+                    <h3 className="mt-2 text-[24px] font-semibold text-[#17171A]">{plan.name}</h3>
+                    {plan.description && <p className="mt-1.5 text-[14px] text-[#5D5B62]">{plan.description}</p>}
+                    <div className="mt-6 border-t border-b border-[#DEDDE0]/70 py-5">
+                      <span className="text-[32px] font-semibold tracking-[-0.03em] text-[#17171A] tabular-nums">
+                        {formatCurrencyMinor(amountMinor, plan.currency_code)}
+                      </span>
+                      <span className="ml-1.5 text-[13.5px] text-[#77757D]">
+                        / {billingCycle === 'annual' ? 'year' : 'month'}
+                      </span>
                     </div>
-                    <ul className="mt-5 flex-1 space-y-2 text-[13px] text-[#2d3748]">
-                      <li className="flex items-center gap-2">
-                        <Check size={14} className="text-[#047857]" /> Up to {plan.max_students.toLocaleString()} students
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check size={14} className="text-[#047857]" /> Up to {plan.max_staff.toLocaleString()} staff accounts
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check size={14} className="text-[#047857]" /> {plan.storage_limit_gb} GB private storage
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check size={14} className="text-[#047857]" /> {plan.support_level} support tier
-                      </li>
-                      {plan.features.slice(0, 6).map(feat => (
-                        <li key={feat} className="flex items-center gap-2">
-                          <Check size={14} className="text-[#047857]" /> {feat}
+                    <ul className="mt-5 flex-1 space-y-2.5 text-[14px] text-[#29292D]">
+                      <li>Up to {plan.max_students.toLocaleString()} students</li>
+                      <li>Up to {plan.max_staff.toLocaleString()} staff accounts</li>
+                      <li>{plan.storage_limit_gb} GB private storage</li>
+                      {plan.features.slice(0, 5).map(f => (
+                        <li key={f} className="flex items-start gap-2">
+                          <Check size={14} className="mt-1 shrink-0 text-[#17171A]" />
+                          <span>{f}</span>
                         </li>
                       ))}
                     </ul>
                     <button
                       type="button"
                       onClick={() => setDemoModal('sales')}
-                      className="mt-6 w-full rounded-xl bg-[#101f38] px-4 py-2.5 text-[13.5px] font-semibold text-white transition hover:bg-[#1b365d]"
+                      className="mt-7 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#17171A] px-5 py-3 text-[13.5px] font-semibold text-white hover:bg-[#29292D] transition"
                     >
-                      Request this plan
+                      Inquire about {plan.name} <ArrowUpRight size={14} />
                     </button>
                   </div>
                 )
               })}
             </div>
           ) : (
-            <div className="mt-8 grid gap-6 rounded-2xl border border-[#dfe5ef] bg-white p-8 lg:grid-cols-12 lg:items-center">
+            <div className="glass-readable mt-9 grid gap-6 rounded-[26px] p-8 lg:grid-cols-12 lg:items-center">
               <div className="lg:col-span-8">
-                <p className="inline-flex rounded-full bg-[#ecf2fa] px-3 py-1 text-[11.5px] font-semibold text-[#1b365d]">
-                  Custom Institutional Pricing
-                </p>
-                <h3 className="mt-3 text-[24px] font-bold tracking-[-0.02em] text-[#101f38]">
-                  Tailored agreements based on your institution’s size and modules
+                <h3 className="text-[24px] font-semibold tracking-[-0.02em] text-[#17171A]">
+                  Custom institutional pricing based on student capacity &amp; modules.
                 </h3>
-                <p className="mt-2 max-w-[600px] text-[14.5px] leading-relaxed text-[#4c566a]">
-                  ScopeOS does not publish placeholder prices. Pricing depends on active student
-                  capacity, staff accounts, storage allocation, live classroom usage, and contract
-                  billing frequency (monthly, quarterly, or annual). Multi-currency invoicing and
-                  contractual discounts are supported.
+                <p className="mt-2 text-[15px] leading-relaxed text-[#5D5B62]">
+                  Contact our team to receive a tailored monthly, quarterly, or annual agreement suited to your school, college, university, or training institute.
                 </p>
               </div>
-              <div className="flex flex-col gap-2.5 lg:col-span-4 lg:items-end">
+              <div className="flex flex-wrap items-center gap-3 lg:col-span-4 lg:justify-end">
                 <button
                   type="button"
                   onClick={() => setDemoModal('sales')}
-                  className="w-full rounded-xl bg-[#101f38] px-5 py-3 text-[14px] font-semibold text-white transition hover:bg-[#1b365d] lg:w-auto"
+                  className="rounded-full bg-[#17171A] px-6 py-3 text-[13.5px] font-semibold text-white hover:bg-[#29292D]"
                 >
-                  Request a Custom Quote
+                  Request pricing quote
                 </button>
                 <Link
                   href="/legal/refund"
-                  className="text-[12.5px] font-medium text-[#254879] hover:underline"
+                  className="text-[13.5px] font-medium text-[#5D5B62] hover:text-[#17171A] hover:underline"
                 >
-                  Review billing &amp; refund policy
+                  Billing &amp; refund policy
                 </Link>
               </div>
             </div>
           )}
         </section>
 
-        {/* About */}
-        <section id="about" className="border-t border-[#e6ebf2] bg-white py-16">
-          <div className="mx-auto max-w-[1220px] px-5">
-            <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-              <div className="lg:col-span-5">
-                <p className="text-[11.5px] font-bold tracking-[0.1em] text-[#355d91] uppercase">
-                  About ScopeOS
-                </p>
-                <h2 className="mt-2 text-[28px] font-bold tracking-[-0.025em] text-[#101f38]">
-                  Independent education infrastructure built for clarity and accountability
-                </h2>
-              </div>
-              <div className="space-y-4 text-[14.5px] leading-relaxed text-[#4c566a] lg:col-span-7">
-                <p>
-                  ScopeOS is an independent multi-tenant education management platform serving
-                  schools, colleges, universities, and training academies. Every participating
-                  institution operates inside its own isolated workspace with configurable academic
-                  structures, roles, policies, and branding.
-                </p>
-                <p>
-                  We built ScopeOS around a simple operational principle: institutional membership
-                  alone should never grant unrestricted access to everyone’s data. Relationships—who
-                  teaches whom, who is a verified guardian, who manages finance, and who may publish
-                  official notices—drive visibility and authorization across the entire system.
-                </p>
-              </div>
+        {/* Section 7: About */}
+        <section id="about" className="mx-auto max-w-[1332px] px-5 py-16 sm:px-8">
+          <div className="glass-panel rounded-[26px] p-8 sm:p-11 grid gap-8 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#77757D]">
+                07 / About ScopeOS
+              </p>
+              <h2 className="mt-2 text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] text-[#17171A] sm:text-[34px]">
+                Independent education infrastructure built for clarity and accountability.
+              </h2>
+            </div>
+            <div className="space-y-4 text-[15.5px] leading-[1.7] text-[#5D5B62] lg:col-span-7">
+              <p>
+                ScopeOS is an independent multi-tenant education management platform serving schools, colleges, universities, and training academies. Every participating institution operates inside its own isolated workspace with configurable academic structures, roles, policies, and branding.
+              </p>
+              <p>
+                We built ScopeOS around a simple operational principle: institutional membership alone should never grant unrestricted access to everyone’s data. Relationships—who teaches whom, who is a verified guardian, who manages finance, and who may publish official notices—drive visibility and authorization across the entire system.
+              </p>
             </div>
           </div>
         </section>
 
-        {/* FAQ */}
-        <section className="mx-auto max-w-[920px] px-5 py-18">
+        {/* Section 8: FAQ */}
+        <section className="mx-auto max-w-[940px] px-5 py-16 sm:px-8">
           <div className="text-center">
-            <p className="text-[11.5px] font-bold tracking-[0.1em] text-[#355d91] uppercase">
-              FAQ
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#77757D]">
+              08 / FAQ
             </p>
-            <h2 className="mt-2 text-[30px] font-bold tracking-[-0.025em] text-[#101f38]">
+            <h2 className="mt-2 text-[32px] font-semibold tracking-[-0.03em] text-[#17171A]">
               Frequently asked questions
             </h2>
           </div>
 
-          <div className="mt-9 divide-y divide-[#e6ebf2] rounded-2xl border border-[#e6ebf2] bg-white">
+          <div className="glass-readable mt-9 divide-y divide-[#DEDDE0]/70 rounded-[24px] overflow-hidden">
             {FAQ_ITEMS.map((item, idx) => {
               const expanded = openFaq === idx
               return (
@@ -857,18 +869,18 @@ export function PublicLandingPage({
                     type="button"
                     aria-expanded={expanded}
                     onClick={() => setOpenFaq(expanded ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left"
+                    className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
                   >
-                    <span className="text-[14.5px] font-semibold text-[#101f38]">{item.q}</span>
+                    <span className="text-[15.5px] font-semibold text-[#17171A]">{item.q}</span>
                     <ChevronDown
                       size={18}
-                      className={`shrink-0 text-[#5f6b7e] transition-transform ${
+                      className={`shrink-0 text-[#77757D] transition-transform duration-200 ${
                         expanded ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
                   {expanded && (
-                    <div className="px-6 pb-5 text-[13.5px] leading-relaxed text-[#4c566a]">
+                    <div className="px-6 pb-5 text-[14.5px] leading-[1.65] text-[#5D5B62]">
                       {item.a}
                     </div>
                   )}
@@ -878,28 +890,30 @@ export function PublicLandingPage({
           </div>
         </section>
 
-        {/* Final CTA & Contact */}
-        <section id="contact" className="mx-auto max-w-[1220px] px-5 pb-18">
-          <div className="rounded-3xl bg-[#101f38] px-7 py-14 text-center text-white sm:px-14">
-            <h2 className="text-[30px] font-bold tracking-[-0.025em] sm:text-[38px]">
+        {/* Section 9: Final CTA */}
+        <section id="contact" className="mx-auto max-w-[1332px] px-5 pb-16 sm:px-8">
+          <div className="glass-dark rounded-[30px] px-8 py-16 text-center text-white sm:px-16">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B5B3BA]">
+              Get started
+            </p>
+            <h2 className="mt-3 text-[34px] font-semibold leading-[1.08] tracking-[-0.03em] sm:text-[46px]">
               Bring your entire institution together.
             </h2>
-            <p className="mx-auto mt-3 max-w-[560px] text-[15px] leading-relaxed text-[#c6d4e9]">
-              Schedule a guided walkthrough or discuss your institution’s academic structure,
-              onboarding plan, and custom pricing with the ScopeOS team.
+            <p className="mx-auto mt-4 max-w-[540px] text-[15.5px] leading-relaxed text-[#C7C5CB]">
+              Schedule a guided walkthrough or discuss your institution’s academic structure, onboarding plan, and custom pricing with the ScopeOS team.
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={() => setDemoModal('demo')}
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-[14.5px] font-semibold text-[#101f38] transition hover:bg-[#edf4ff]"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-[14px] font-semibold text-[#17171A] transition hover:bg-[#EEEDEF]"
               >
-                Request a Demo <ArrowRight size={16} />
+                Request a demo <ArrowRight size={15} />
               </button>
               <button
                 type="button"
                 onClick={() => setDemoModal('contact')}
-                className="rounded-xl border border-white/25 px-6 py-3 text-[14.5px] font-semibold text-white transition hover:bg-white/10"
+                className="rounded-full border border-white/25 px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-white/10"
               >
                 Contact ScopeOS
               </button>
@@ -909,99 +923,86 @@ export function PublicLandingPage({
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#e6ebf2] bg-white">
-        <div className="mx-auto max-w-[1220px] px-5 py-14">
+      <footer className="relative z-10 border-t border-[#D9D7DC]/70 bg-white/45 backdrop-blur-md">
+        <div className="mx-auto max-w-[1332px] px-5 py-14 sm:px-8">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
             <div className="lg:col-span-2">
               <ScopeOsLogo />
-              <p className="mt-3 max-w-[360px] text-[13px] leading-relaxed text-[#5f6b7e]">
-                ScopeOS (https://scopeos.com.np) is a multi-tenant education management platform for
-                schools, colleges, universities, and training academies.
+              <p className="mt-4 max-w-[360px] text-[14px] leading-relaxed text-[#5D5B62]">
+                Institutional management, thoughtfully connected. ScopeOS (https://scopeos.com.np) serves schools, colleges, universities, and training academies.
               </p>
-              <p className="mt-3 text-[12.5px] text-[#5f6b7e]">
+              <p className="mt-4 text-[13.5px] text-[#5D5B62]">
                 Contact:{' '}
-                <a href="mailto:hello@scopeos.com.np" className="font-semibold text-[#1b365d] hover:underline">
+                <a href="mailto:hello@scopeos.com.np" className="font-semibold text-[#17171A] hover:underline">
                   hello@scopeos.com.np
                 </a>
                 <br />
                 Privacy:{' '}
-                <a href="mailto:privacy@scopeos.com.np" className="font-semibold text-[#1b365d] hover:underline">
+                <a href="mailto:privacy@scopeos.com.np" className="font-semibold text-[#17171A] hover:underline">
                   privacy@scopeos.com.np
                 </a>
               </p>
             </div>
 
             <div>
-              <h3 className="text-[12px] font-bold tracking-[0.08em] text-[#101f38] uppercase">
+              <h3 className="text-[11px] font-bold tracking-[0.12em] text-[#77757D] uppercase">
                 Platform
               </h3>
-              <ul className="mt-3 space-y-2 text-[13px] text-[#5f6b7e]">
-                <li><a href="#product" className="hover:text-[#101f38] hover:underline">Product</a></li>
-                <li><a href="#solutions" className="hover:text-[#101f38] hover:underline">Solutions</a></li>
-                <li><a href="#features" className="hover:text-[#101f38] hover:underline">Features</a></li>
-                <li><a href="#security" className="hover:text-[#101f38] hover:underline">Security</a></li>
-                <li><a href="#pricing" className="hover:text-[#101f38] hover:underline">Pricing</a></li>
+              <ul className="mt-3.5 space-y-2.5 text-[14px] text-[#5D5B62]">
+                <li><a href="#product" className="hover:text-[#17171A]">Platform</a></li>
+                <li><a href="#solutions" className="hover:text-[#17171A]">Solutions</a></li>
+                <li><a href="#features" className="hover:text-[#17171A]">Features</a></li>
+                <li><a href="#security" className="hover:text-[#17171A]">Security</a></li>
+                <li><a href="#pricing" className="hover:text-[#17171A]">Pricing</a></li>
               </ul>
             </div>
 
             <div>
-              <h3 className="text-[12px] font-bold tracking-[0.08em] text-[#101f38] uppercase">
+              <h3 className="text-[11px] font-bold tracking-[0.12em] text-[#77757D] uppercase">
                 Company
               </h3>
-              <ul className="mt-3 space-y-2 text-[13px] text-[#5f6b7e]">
-                <li><a href="#about" className="hover:text-[#101f38] hover:underline">About ScopeOS</a></li>
+              <ul className="mt-3.5 space-y-2.5 text-[14px] text-[#5D5B62]">
+                <li><a href="#about" className="hover:text-[#17171A]">About ScopeOS</a></li>
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => setDemoModal('contact')}
-                    className="hover:text-[#101f38] hover:underline"
-                  >
+                  <button type="button" onClick={() => setDemoModal('contact')} className="hover:text-[#17171A]">
                     Contact
                   </button>
                 </li>
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => setDemoModal('demo')}
-                    className="hover:text-[#101f38] hover:underline"
-                  >
-                    Request a Demo
+                  <button type="button" onClick={() => setDemoModal('demo')} className="hover:text-[#17171A]">
+                    Request a demo
                   </button>
                 </li>
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => setSignInOpen(true)}
-                    className="hover:text-[#101f38] hover:underline"
-                  >
-                    Sign In
+                  <button type="button" onClick={() => setSignInOpen(true)} className="hover:text-[#17171A]">
+                    Sign in
                   </button>
                 </li>
               </ul>
             </div>
 
             <div>
-              <h3 className="text-[12px] font-bold tracking-[0.08em] text-[#101f38] uppercase">
+              <h3 className="text-[11px] font-bold tracking-[0.12em] text-[#77757D] uppercase">
                 Legal &amp; Trust
               </h3>
-              <ul className="mt-3 space-y-2 text-[13px] text-[#5f6b7e]">
-                <li><Link href="/legal/privacy" className="hover:text-[#101f38] hover:underline">Privacy Policy</Link></li>
-                <li><Link href="/legal/terms" className="hover:text-[#101f38] hover:underline">Terms &amp; Conditions</Link></li>
-                <li><Link href="/legal/cookies" className="hover:text-[#101f38] hover:underline">Cookie Policy</Link></li>
-                <li><Link href="/legal/refund" className="hover:text-[#101f38] hover:underline">Refund Policy</Link></li>
-                <li><Link href="/data-request" className="hover:text-[#101f38] hover:underline">Data Deletion Request</Link></li>
-                <li><Link href="/legal/accessibility" className="hover:text-[#101f38] hover:underline">Accessibility Statement</Link></li>
-                <li><Link href="/unsubscribe" className="hover:text-[#101f38] hover:underline">Email Unsubscribe</Link></li>
+              <ul className="mt-3.5 space-y-2.5 text-[14px] text-[#5D5B62]">
+                <li><Link href="/legal/privacy" className="hover:text-[#17171A]">Privacy Policy</Link></li>
+                <li><Link href="/legal/terms" className="hover:text-[#17171A]">Terms &amp; Conditions</Link></li>
+                <li><Link href="/legal/cookies" className="hover:text-[#17171A]">Cookie Policy</Link></li>
+                <li><Link href="/legal/refund" className="hover:text-[#17171A]">Refund Policy</Link></li>
+                <li><Link href="/data-request" className="hover:text-[#17171A]">Data Deletion Request</Link></li>
+                <li><Link href="/legal/accessibility" className="hover:text-[#17171A]">Accessibility Statement</Link></li>
+                <li><Link href="/unsubscribe" className="hover:text-[#17171A]">Email Unsubscribe</Link></li>
               </ul>
             </div>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#e6ebf2] pt-6 text-[12.5px] text-[#5f6b7e]">
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[#D9D7DC]/70 pt-6 text-[13px] text-[#77757D]">
             <p>© {new Date().getFullYear()} ScopeOS. All rights reserved.</p>
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('scopeos:open-cookie-settings'))}
-              className="font-medium text-[#254879] hover:underline"
+              className="font-medium text-[#17171A] hover:underline"
             >
               Manage cookie preferences
             </button>
