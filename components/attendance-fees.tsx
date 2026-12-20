@@ -31,11 +31,13 @@ import {
   generateStudentInvoice,
   payStudentInvoice,
   recordInstitutionalExpense,
+  reverseExpense,
   reverseStudentInvoicePayment,
 } from '@/app/erp-actions'
 import { PrivateFileUpload, openPrivateFile } from '@/components/private-file-upload'
 import { hasPermission } from '@/lib/rbac-shared'
 import type { Student } from '@/components/library-workspace'
+import { NavyHeroBand, PageHeader, PastelBadge, SegmentedTabs } from '@/components/ui/workspace-primitives'
 import type {
   BankCashAccount,
   ExpenseCategory,
@@ -240,37 +242,29 @@ export function AttendanceWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Academics</span>
-            <span>/</span>
-            <span>Attendance</span>
+      <PageHeader
+        breadcrumbs={['Academics', 'Attendance']}
+        title="Attendance Register & Reports"
+        subtitle="Class, section, and subject-aware attendance marking with bulk submission and automatic parent absence alerts."
+        badge={<PastelBadge tone="mint">Live Register</PastelBadge>}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            {allowed && (
+              <SegmentedTabs
+                active={viewTab}
+                onChange={setViewTab}
+                tabs={[
+                  { id: 'register', label: 'Daily Register' },
+                  { id: 'reports', label: 'Percentage Report' },
+                ]}
+              />
+            )}
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
+            </button>
           </div>
-          <div className="title-line">
-            <h1>Attendance</h1>
-            <span className="live-badge">
-              <span /> REGISTER
-            </span>
-          </div>
-          <p>Class, section, and subject-aware attendance marking with bulk submission and automatic parent absence alerts.</p>
-        </div>
-        <div className="library-actions">
-          {allowed && (
-            <div className="library-tabs">
-              <button type="button" aria-pressed={viewTab === 'register'} onClick={() => setViewTab('register')}>
-                Daily Register
-              </button>
-              <button type="button" aria-pressed={viewTab === 'reports'} onClick={() => setViewTab('reports')}>
-                Percentage Report
-              </button>
-            </div>
-          )}
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {!allowed ? (
         <Access email={email} type="Attendance" onSignIn={onSignIn} />
@@ -707,46 +701,49 @@ export function FeesWorkspace({
     if (!res.error) router.refresh()
   }
 
+  async function handleReverseExpense(expenseId: string) {
+    if (!institutionId || busy) return
+    const reason = window.prompt('Enter reason for reversing this posted expense:')
+    if (!reason || !reason.trim()) return
+    setBusy(true)
+    const res = await reverseExpense(institutionId, expenseId, reason)
+    setBusy(false)
+    setMessage(res.error || 'Expense reversed cleanly with GL & bank adjustment.')
+    if (!res.error) router.refresh()
+  }
+
   const selectedCharge = charges.find(item => item.id === chargeId)
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Operations</span>
-            <span>/</span>
-            <span>Fees, Receipts &amp; Expenses</span>
-          </div>
-          <div className="title-line">
-            <h1>Fees, Payments &amp; Expenses</h1>
-            <span className="live-badge">
-              <span /> IMMUTABLE LEDGER
-            </span>
-          </div>
-          <p>Fee structures, bulk class billing, immutable receipts, controlled reversals, and institutional expense accounting.</p>
-        </div>
-        {canManageFees && !loadError ? (
-          <div className="library-actions">
-            <a className="outline-button" href={`/api/exports/financial-collections?institutionId=${encodeURIComponent(institutionId!)}`}>
-              <Download size={14} /> Collections CSV
-            </a>
-            <button type="button" className="outline-button" onClick={() => setDialog('expense')}>
-              <Plus size={14} /> Record expense
+      <PageHeader
+        breadcrumbs={['Operations', 'Fees, Receipts & Expenses']}
+        title="Fees, Payments & Expenses"
+        subtitle="Fee structures, bulk class billing, immutable receipts, controlled reversals, and institutional expense accounting."
+        badge={<PastelBadge tone="mint">Immutable Ledger</PastelBadge>}
+        actions={
+          canManageFees && !loadError ? (
+            <>
+              <a className="outline-button" href={`/api/exports/financial-collections?institutionId=${encodeURIComponent(institutionId!)}`}>
+                <Download size={14} /> Collections CSV
+              </a>
+              <button type="button" className="outline-button" onClick={() => setDialog('expense')}>
+                <Plus size={14} /> Record expense
+              </button>
+              <button type="button" className="outline-button" onClick={() => setDialog('bulk_class')}>
+                <Plus size={14} /> Bulk class fee
+              </button>
+              <button type="button" className="primary-button" onClick={() => setDialog('invoice')}>
+                <Plus size={15} /> Generate invoice
+              </button>
+            </>
+          ) : (
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
             </button>
-            <button type="button" className="outline-button" onClick={() => setDialog('bulk_class')}>
-              <Plus size={14} /> Bulk class fee
-            </button>
-            <button type="button" className="primary-button" onClick={() => setDialog('invoice')}>
-              <Plus size={15} /> Generate invoice
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        )}
-      </div>
+          )
+        }
+      />
 
       {!allowed ? (
         <Access email={email} type="Fees" onSignIn={onSignIn} />
@@ -754,59 +751,38 @@ export function FeesWorkspace({
         <div className="empty-row panel" role="alert">Fee records could not be loaded.</div>
       ) : (
         <>
-          <div className="metrics library-metrics">
-            <article className="metric">
-              <div className="metric-top"><span>Invoiced billing</span><WalletCards size={16} /></div>
-              <strong className="tabular">{money(totalInvoiced)}</strong>
-              <small>{invoices.length} invoices</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top"><span>Collected</span></div>
-              <strong className="tabular">{money(totalInvoicePaid)}</strong>
-              <small>{invoicePayments.filter(p => p.status === 'completed' && p.amount_paisa > 0).length} completed receipts</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top"><span>Outstanding dues</span></div>
-              <strong className="tabular">{money(Math.max(0, totalInvoiced - totalInvoicePaid))}</strong>
-              <small>{invoices.filter(i => i.status !== 'paid').length} open invoices</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top"><span>Posted expenses</span></div>
-              <strong className="tabular">{money(totalExpenses)}</strong>
-              <small>{expenses.length} expense records</small>
-            </article>
-          </div>
+          <NavyHeroBand
+            eyebrow="SCOPEOS · FEE & TREASURY LEDGER"
+            title="Financial Position & Collections"
+            subtitle="Double-entry aligned billing, immutable receipts, and controlled expense reversals."
+            metrics={[
+              { label: 'Invoiced Billing', value: money(totalInvoiced), hint: `${invoices.length} student invoices` },
+              { label: 'Collected Receipts', value: money(totalInvoicePaid), hint: `${invoicePayments.filter(p => p.status === 'completed' && p.amount_paisa > 0).length} completed payments` },
+              { label: 'Outstanding Dues', value: money(Math.max(0, totalInvoiced - totalInvoicePaid)), hint: `${invoices.filter(i => i.status !== 'paid').length} open invoices` },
+              { label: 'Posted Expenses', value: money(totalExpenses), hint: `${expenses.length} recorded entries` },
+            ]}
+          />
 
           {message && !dialog && <p className="admission-message" role="status">{message}</p>}
 
           <section className="panel">
             <div className="library-toolbar">
-              <div className="library-tabs" aria-label="Fee views">
-                <button type="button" aria-pressed={tab === 'invoices'} onClick={() => setTab('invoices')}>
-                  Invoices ({invoices.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'receipts'} onClick={() => setTab('receipts')}>
-                  Receipts ({invoicePayments.length})
-                </button>
-                {canManageFees && (
-                  <button type="button" aria-pressed={tab === 'expenses'} onClick={() => setTab('expenses')}>
-                    Expenses ({expenses.length})
-                  </button>
-                )}
-                <button type="button" aria-pressed={tab === 'charges'} onClick={() => setTab('charges')}>
-                  Direct charges ({charges.length})
-                </button>
-                {canManageFees && (
-                  <>
-                    <button type="button" aria-pressed={tab === 'structures'} onClick={() => setTab('structures')}>
-                      Structures &amp; Categories
-                    </button>
-                    <button type="button" aria-pressed={tab === 'scholarships'} onClick={() => setTab('scholarships')}>
-                      Scholarships ({scholarships.length})
-                    </button>
-                  </>
-                )}
-              </div>
+              <SegmentedTabs
+                active={tab}
+                onChange={setTab}
+                tabs={[
+                  { id: 'invoices', label: 'Invoices', count: invoices.length },
+                  { id: 'receipts', label: 'Receipts', count: invoicePayments.length },
+                  ...(canManageFees ? [{ id: 'expenses' as const, label: 'Expenses', count: expenses.length }] : []),
+                  { id: 'charges', label: 'Direct charges', count: charges.length },
+                  ...(canManageFees
+                    ? [
+                        { id: 'structures' as const, label: 'Structures & Categories' },
+                        { id: 'scholarships' as const, label: 'Scholarships', count: scholarships.length },
+                      ]
+                    : []),
+                ]}
+              />
               <label className="library-search">
                 <Search size={15} />
                 <span className="sr-only">Search fee records</span>
@@ -954,7 +930,7 @@ export function FeesWorkspace({
                   <div className="admission-table-wrap">
                     <table className="admission-table">
                       <thead>
-                        <tr><th>EXPENSE NO</th><th>DATE</th><th>CATEGORY</th><th>DESCRIPTION / VENDOR</th><th>METHOD</th><th>AMOUNT</th><th>DOC</th></tr>
+                        <tr><th>EXPENSE NO</th><th>DATE</th><th>CATEGORY</th><th>DESCRIPTION / VENDOR</th><th>METHOD</th><th>AMOUNT</th><th>STATUS</th><th>ACTIONS</th></tr>
                       </thead>
                       <tbody>
                         {expenses.map(exp => (
@@ -966,9 +942,21 @@ export function FeesWorkspace({
                             <td style={{ textTransform: 'capitalize' }}>{exp.payment_method.replace('_', ' ')}</td>
                             <td className="tabular"><strong>{money(exp.amount_paisa)}</strong></td>
                             <td>
-                              {exp.supporting_file_id ? (
-                                <button type="button" className="text-button" onClick={() => openPrivateFile(exp.supporting_file_id!)}>View</button>
-                              ) : '—'}
+                              <PastelBadge tone={exp.status === 'reversed' ? 'peach' : 'mint'}>
+                                {exp.status}
+                              </PastelBadge>
+                            </td>
+                            <td>
+                              <div className="flex items-center gap-2">
+                                {exp.supporting_file_id && (
+                                  <button type="button" className="text-button" onClick={() => openPrivateFile(exp.supporting_file_id!)}>Doc</button>
+                                )}
+                                {canManageFees && exp.status === 'posted' && (
+                                  <button type="button" className="text-button" style={{ color: 'var(--danger)' }} onClick={() => handleReverseExpense(exp.id)} disabled={busy}>
+                                    <RotateCcw size={12} /> Reverse
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         ))}

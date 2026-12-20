@@ -6,6 +6,8 @@ import { ArrowRight, CheckCircle2, ClipboardList, Clock, Plus, Search, UserCheck
 import { convertAdmission, registerAdmission, reviewAdmission } from '@/app/admissions-actions'
 import { advanceAdmissionStage, createAdmissionCampaign, toggleCampaignStatus } from '@/app/erp-actions'
 import type { AdmissionCampaign } from '@/lib/erp-types'
+import { PageHeader, PastelBadge, SegmentedTabs } from '@/components/ui/workspace-primitives'
+import { useAutoDismiss } from '@/components/ui/toast-system'
 
 export type Admission = {
   id: string
@@ -68,6 +70,7 @@ export function AdmissionsRegister({
   const [stageTarget, setStageTarget] = useState<Admission | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  useAutoDismiss(message, () => setMessage(''))
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [search, setSearch] = useState('')
   const authorized = Boolean(
@@ -188,45 +191,37 @@ export function AdmissionsRegister({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Academics</span>
-            <span>/</span>
-            <span>Admissions</span>
-          </div>
-          <div className="title-line">
-            <h1>Admissions &amp; Campaigns</h1>
-            <span className="live-badge">
-              <span /> WORKFLOW
-            </span>
-          </div>
-          <p>Configure per-program admission intakes, track multi-stage applications, and enroll approved students.</p>
-        </div>
-        {authorized && !loadError ? (
-          <div className="library-actions">
-            {canDecide && (
-              <button type="button" className="outline-button" onClick={() => setCampaignDialog(true)}>
-                <Plus size={14} /> New campaign
+      <PageHeader
+        breadcrumbs={['Academics', 'Admissions']}
+        title="Admissions & Campaigns"
+        subtitle="Configure per-program admission intakes, track multi-stage applications, and enroll approved students."
+        badge={<PastelBadge tone="blue">Enrollment Workflow</PastelBadge>}
+        actions={
+          authorized && !loadError ? (
+            <>
+              {canDecide && (
+                <button type="button" className="outline-button" onClick={() => setCampaignDialog(true)}>
+                  <Plus size={14} /> New campaign
+                </button>
+              )}
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  setMessage('')
+                  setAdding(true)
+                }}
+              >
+                <Plus size={15} /> Register application
               </button>
-            )}
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => {
-                setMessage('')
-                setAdding(true)
-              }}
-            >
-              <Plus size={15} /> Register application
+            </>
+          ) : (
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
             </button>
-          </div>
-        ) : (
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        )}
-      </div>
+          )
+        }
+      />
 
       {!authorized ? (
         <section className="module-empty panel">
@@ -247,39 +242,30 @@ export function AdmissionsRegister({
         </section>
       ) : (
         <>
-          <div className="metrics library-metrics">
-            <article className="metric">
-              <div className="metric-top">
-                <span>Applications</span>
-                <ClipboardList size={16} />
-              </div>
-              <strong>{applications.length}</strong>
-              <small>{campaigns.filter(c => c.status === 'open').length} open intake campaigns</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>In pipeline</span>
-                <Clock size={16} />
-              </div>
-              <strong>{pendingCount}</strong>
-              <small>Review, exam &amp; interview</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Approved / Confirmed</span>
-                <CheckCircle2 size={16} />
-              </div>
-              <strong>{approvedCount}</strong>
-              <small>Eligible for enrollment</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Enrolled</span>
-                <UserCheck size={16} />
-              </div>
-              <strong>{registeredCount}</strong>
-              <small>Converted to students</small>
-            </article>
+          <div className="pipeline-ribbon" role="group" aria-label="Admissions pipeline stages">
+            {[
+              { id: 'all', label: 'All Applications', count: applications.length, sub: `${campaigns.filter(c => c.status === 'open').length} open intakes`, tone: 'pastel-badge-blue' },
+              { id: 'under_review', label: 'Review & Exam', count: pendingCount, sub: 'Evaluation stage', tone: 'pastel-badge-cream' },
+              { id: 'shortlisted', label: 'Shortlisted', count: applications.filter(a => a.status === 'shortlisted').length, sub: 'Merit review', tone: 'pastel-badge-lavender' },
+              { id: 'approved', label: 'Approved', count: approvedCount, sub: 'Ready to enroll', tone: 'pastel-badge-mint' },
+              { id: 'confirmed', label: 'Enrolled', count: registeredCount, sub: 'Student accounts', tone: 'pastel-badge-slate' },
+            ].map(stage => {
+              const isActive = statusFilter === stage.id
+              return (
+                <button
+                  key={stage.id}
+                  type="button"
+                  onClick={() => { setView('applications'); setStatusFilter(stage.id) }}
+                  className={`pipeline-stage-step ${isActive ? 'active' : ''}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`pastel-badge ${stage.tone}`}>{stage.label}</span>
+                    <strong className="text-lg font-bold text-slate-900 tabular-nums">{stage.count}</strong>
+                  </div>
+                  <small className="block mt-2 text-[11.5px] text-slate-500">{stage.sub}</small>
+                </button>
+              )
+            })}
           </div>
 
           {message && !adding && !campaignDialog && !stageTarget && (
@@ -290,22 +276,14 @@ export function AdmissionsRegister({
 
           <section className="panel">
             <div className="library-toolbar">
-              <div className="library-tabs" role="tablist">
-                <button
-                  type="button"
-                  aria-pressed={view === 'applications'}
-                  onClick={() => setView('applications')}
-                >
-                  Applications ({applications.length})
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === 'campaigns'}
-                  onClick={() => setView('campaigns')}
-                >
-                  Intake campaigns ({campaigns.length})
-                </button>
-              </div>
+              <SegmentedTabs
+                active={view}
+                onChange={setView}
+                tabs={[
+                  { id: 'applications', label: 'Applications', count: applications.length },
+                  { id: 'campaigns', label: 'Intake campaigns', count: campaigns.length },
+                ]}
+              />
               {view === 'applications' && (
                 <div className="register-filters">
                   <select

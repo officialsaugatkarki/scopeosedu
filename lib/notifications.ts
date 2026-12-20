@@ -11,7 +11,19 @@ export type NotificationEventType =
   | 'attendance_absent'
   | 'exam_published'
   | 'fee_reminder'
+  | 'invoice_generated'
+  | 'payment_received'
+  | 'payment_overdue'
   | 'notice_published'
+  | 'notice_ack_reminder'
+  | 'live_class_scheduled'
+  | 'live_class_started'
+  | 'account_invitation'
+  | 'account_activated'
+  | 'subscription_renewal'
+  | 'subscription_expiry'
+  | 'institution_suspended'
+  | 'platform_broadcast'
 
 export async function dispatchNotification(
   client: SupabaseClient,

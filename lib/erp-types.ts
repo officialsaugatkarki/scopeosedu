@@ -230,8 +230,83 @@ export type NoticeItem = {
   category: string
   priority: string
   target_audience: string
+  target_audiences?: string[]
+  notice_kind?: 'official' | 'class_announcement'
+  department_id?: string | null
+  academic_year_id?: string | null
+  semester_id?: string | null
+  target_class_id?: string | null
+  target_section_id?: string | null
   status: string
   publish_at: string
+  effective_at?: string | null
+  expires_at?: string | null
+  attachment_file_ids?: string[]
+  require_acknowledgement?: boolean
+  created_by?: string | null
+  approved_by?: string | null
+  approved_at?: string | null
+  archived_at?: string | null
+  version_number?: number
+  created_at?: string
+  updated_at?: string
+}
+
+export type NoticeReadEntry = {
+  notice_id: string
+  user_id: string
+  read_at: string
+  acknowledged_at?: string | null
+}
+
+export type DepartmentRecord = {
+  id: string
+  code: string
+  name: string
+  department_type: 'academic' | 'accounts' | 'admissions' | 'hr' | 'library' | 'administration' | 'other'
+  description: string | null
+  head_staff_id: string | null
+  contact_email: string | null
+  contact_phone: string | null
+  office_location: string | null
+  is_contactable_by_parents: boolean
+  is_contactable_by_teachers: boolean
+  is_contactable_by_students: boolean
+  active: boolean
+}
+
+export type StaffDepartmentAssignment = {
+  id: string
+  staff_id: string
+  department_id: string
+  role_title: string | null
+  is_head: boolean
+  is_coordinator: boolean
+  is_primary_contact: boolean
+  responsibilities: string | null
+  active: boolean
+}
+
+export type StudentSubjectEnrollment = {
+  id: string
+  student_id: string
+  subject_id: string
+  class_id: string | null
+  section_id: string | null
+  academic_year_id: string
+  semester_id: string | null
+  status: 'active' | 'completed' | 'dropped'
+  enrolled_on: string
+}
+
+export type GuardianVerificationLog = {
+  id: string
+  student_id: string
+  guardian_id: string
+  action: 'linked' | 'verified' | 'primary_changed' | 'scope_updated' | 'revoked' | 'restored'
+  actor_user_id: string | null
+  notes: string | null
+  created_at: string
 }
 
 export type TransportVehicle = {
@@ -535,9 +610,12 @@ export type GroupMembership = {
 
 export type ConversationRecord = {
   id: string
-  conversation_type: 'group' | 'teacher_parent'
+  conversation_type: 'group' | 'teacher_parent' | 'department' | 'direct_staff'
   group_id: string | null
   student_id: string | null
+  department_id?: string | null
+  channel_key?: string | null
+  context_label?: string | null
   title: string | null
   created_by: string
   last_message_at: string
@@ -615,4 +693,9 @@ export type ErpBundle = {
   conversations?: ConversationRecord[]
   inAppNotifications?: InAppNotification[]
   userProfiles?: UserProfile[]
+  departments?: DepartmentRecord[]
+  staffDepartments?: StaffDepartmentAssignment[]
+  noticeReads?: NoticeReadEntry[]
+  guardianVerificationLogs?: GuardianVerificationLog[]
+  studentSubjectEnrollments?: StudentSubjectEnrollment[]
 }

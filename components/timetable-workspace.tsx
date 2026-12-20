@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowRight, CalendarDays, Clock3, Plus, Trash2, X } from 'lucide-react'
 import { createTimetableEvent, deleteTimetableEvent } from '@/app/timetable-actions'
 import { hasPermission } from '@/lib/rbac-shared'
+import { PageHeader, PastelBadge } from '@/components/ui/workspace-primitives'
+import { useAutoDismiss } from '@/components/ui/toast-system'
 
 export type TimetableEvent = {
   id: string
@@ -60,6 +62,7 @@ export function TimetableWorkspace({
   const [dialogOpen, setDialogOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  useAutoDismiss(message, () => setMessage(''))
   const canManage = Boolean(email && institutionId && hasPermission(role, 'timetable.manage'))
   const canView = Boolean(email && institutionId && (canManage || hasPermission(role, 'timetable.read')))
 
@@ -105,38 +108,30 @@ export function TimetableWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Academics</span>
-            <span>/</span>
-            <span>Schedule</span>
-          </div>
-          <div className="title-line">
-            <h1>Schedule</h1>
-            <span className="live-badge">
-              <span /> TIMETABLE
-            </span>
-          </div>
-          <p>Plan classes, labs, exams, and institutional activities across the week.</p>
-        </div>
-        {canManage && !loadError ? (
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => {
-              setMessage('')
-              setDialogOpen(true)
-            }}
-          >
-            <Plus size={15} /> Add event
-          </button>
-        ) : (
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        )}
-      </div>
+      <PageHeader
+        breadcrumbs={['Academics', 'Timetable & Schedule']}
+        title="Schedule & Conflict Guard"
+        subtitle="Plan classes, labs, exams, and institutional activities across the week with automatic clash detection."
+        badge={<PastelBadge tone="blue">Weekly Timetable</PastelBadge>}
+        actions={
+          canManage && !loadError ? (
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => {
+                setMessage('')
+                setDialogOpen(true)
+              }}
+            >
+              <Plus size={15} /> Add event
+            </button>
+          ) : (
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
+            </button>
+          )
+        }
+      />
 
       {!canView ? (
         <section className="module-empty panel">

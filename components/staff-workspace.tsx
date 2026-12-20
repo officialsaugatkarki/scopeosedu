@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Download, Plus, Search, Users, X } from 'lucide-react'
 import { saveStaff } from '@/app/staff-actions'
+import { useAutoDismiss } from '@/components/ui/toast-system'
+import { HairlineStatStrip, PageHeader, PastelBadge, SegmentedTabs } from '@/components/ui/workspace-primitives'
 
 export type StaffMember = {
   id: string
@@ -19,6 +21,10 @@ export type StaffMember = {
   joining_date?: string | null
   qualification?: string | null
   experience_years?: number | null
+  user_id?: string | null
+  share_contact_phone?: boolean | null
+  availability_status?: string | null
+  photo_file_id?: string | null
 }
 
 type Props = {
@@ -46,6 +52,7 @@ export function StaffWorkspace({
   const [typeFilter, setTypeFilter] = useState<'all' | 'teacher' | 'staff'>('all')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  useAutoDismiss(message, () => setMessage(''))
   const authorized = Boolean(
     email && institutionId && ['admin', 'super_admin', 'principal', 'hr_manager'].includes(role ?? '')
   )
@@ -89,43 +96,35 @@ export function StaffWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Academics</span>
-            <span>/</span>
-            <span>Teachers &amp; Staff</span>
-          </div>
-          <div className="title-line">
-            <h1>Teachers &amp; Staff</h1>
-            <span className="live-badge">
-              <span /> DIRECTORY
-            </span>
-          </div>
-          <p>Maintain an accurate institutional directory of teaching faculty and administrative staff.</p>
-        </div>
-        {authorized && !loadError ? (
-          <div className="library-actions">
-            <a className="outline-button" href={`/api/exports/teachers?institutionId=${encodeURIComponent(institutionId!)}`}>
-              <Download size={14} /> Export CSV
-            </a>
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => {
-                setMessage('')
-                setEditing('new')
-              }}
-            >
-              <Plus size={15} /> Add staff member
+      <PageHeader
+        breadcrumbs={['Academics', 'Teachers & Staff']}
+        title="Teachers & Staff Directory"
+        subtitle="Maintain an accurate institutional directory of teaching faculty and administrative staff."
+        badge={<PastelBadge tone="blue">Faculty &amp; Staff</PastelBadge>}
+        actions={
+          authorized && !loadError ? (
+            <>
+              <a className="outline-button" href={`/api/exports/teachers?institutionId=${encodeURIComponent(institutionId!)}`}>
+                <Download size={14} /> Export CSV
+              </a>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  setMessage('')
+                  setEditing('new')
+                }}
+              >
+                <Plus size={15} /> Add staff member
+              </button>
+            </>
+          ) : (
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
             </button>
-          </div>
-        ) : (
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        )}
-      </div>
+          )
+        }
+      />
 
       {!authorized ? (
         <section className="module-empty panel">
@@ -146,49 +145,14 @@ export function StaffWorkspace({
         </section>
       ) : (
         <>
-          <div className="metrics library-metrics">
-            <article className="metric">
-              <div className="metric-top">
-                <span>Total personnel</span>
-                <Users size={16} />
-              </div>
-              <strong className="tabular">{records.length}</strong>
-              <small>Directory records</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Active teachers</span>
-              </div>
-              <strong className="tabular">{teachersCount}</strong>
-              <small>Teaching faculty</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Active staff</span>
-              </div>
-              <strong className="tabular">{staffCount}</strong>
-              <small>Administrative personnel</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>On leave</span>
-              </div>
-              <strong className="tabular">{leaveCount}</strong>
-              <small>Currently away</small>
-            </article>
-          </div>
-
-          <div className="setup-banner">
-            <div className="setup-icon">
-              <Users size={18} />
-            </div>
-            <div className="setup-text">
-              <strong>Institution staff directory</strong>
-              <p>
-                Register teachers and staff, update contact details and maintain employment status. Login access and teaching assignments are managed separately in Institution setup.
-              </p>
-            </div>
-          </div>
+          <HairlineStatStrip
+            items={[
+              { label: 'Total Personnel', value: records.length, hint: 'Directory records' },
+              { label: 'Active Teachers', value: teachersCount, hint: 'Teaching faculty' },
+              { label: 'Administrative Staff', value: staffCount, hint: 'Support & operations' },
+              { label: 'On Leave', value: leaveCount, hint: 'Currently away' },
+            ]}
+          />
 
           {message && !editing && (
             <p className="admission-message" role="status">
@@ -198,29 +162,15 @@ export function StaffWorkspace({
 
           <section className="panel">
             <div className="library-toolbar">
-              <div className="library-tabs" role="group" aria-label="Filter directory by role type">
-                <button
-                  type="button"
-                  aria-pressed={typeFilter === 'all'}
-                  onClick={() => setTypeFilter('all')}
-                >
-                  All ({records.length})
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={typeFilter === 'teacher'}
-                  onClick={() => setTypeFilter('teacher')}
-                >
-                  Teachers
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={typeFilter === 'staff'}
-                  onClick={() => setTypeFilter('staff')}
-                >
-                  Staff
-                </button>
-              </div>
+              <SegmentedTabs
+                active={typeFilter}
+                onChange={setTypeFilter}
+                tabs={[
+                  { id: 'all', label: 'All personnel', count: records.length },
+                  { id: 'teacher', label: 'Teachers', count: teachersCount },
+                  { id: 'staff', label: 'Staff', count: staffCount },
+                ]}
+              />
               <label className="staff-search">
                 <Search size={15} />
                 <span className="sr-only">Search staff</span>

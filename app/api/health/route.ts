@@ -45,20 +45,33 @@ export async function GET(request: Request) {
         .eq('institution_id', institutionId),
     ])
 
+  const isSuperAdmin = membership.role === 'super_admin'
+
   return NextResponse.json({
     status: stuErr || audErr ? 'degraded' : 'healthy',
     latencyMs: Date.now() - startedAt,
     databaseConnected: !stuErr && !audErr,
     activeStudentsCount: studentCount ?? 0,
     auditEventsCount: auditCount ?? 0,
-    storageProvider: process.env.YETAOS_STORAGE_PROVIDER || 'supabase',
-    serviceRoleConfigured: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
-    cloudflareR2Configured: Boolean(
-      process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY
-    ),
-    cloudflareStreamConfigured: Boolean(
-      process.env.CF_STREAM_ACCOUNT_ID && process.env.CF_STREAM_API_TOKEN
-    ),
+    platform: 'ScopeOS',
+    domain: 'https://scopeos.com.np',
+    ...(isSuperAdmin
+      ? {
+          storageProvider:
+            process.env.SCOPEOS_STORAGE_PROVIDER ||
+            process.env.YETAOS_STORAGE_PROVIDER ||
+            'supabase',
+          serviceRoleConfigured: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+          cloudflareR2Configured: Boolean(
+            process.env.R2_ACCOUNT_ID &&
+              process.env.R2_ACCESS_KEY_ID &&
+              process.env.R2_SECRET_ACCESS_KEY
+          ),
+          cloudflareStreamConfigured: Boolean(
+            process.env.CF_STREAM_ACCOUNT_ID && process.env.CF_STREAM_API_TOKEN
+          ),
+        }
+      : {}),
     timezone: 'Asia/Kathmandu',
     timestamp: new Date().toISOString(),
   })

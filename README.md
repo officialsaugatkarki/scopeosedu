@@ -1,6 +1,6 @@
-# YetaOS — Institutional Management System (Hetauda City College)
+# ScopeOS — Institutional Management System (Hetauda City College)
 
-YetaOS is a centralized, security-hardened College Management System built with **Next.js 16 App Router**, **TypeScript**, **Supabase PostgreSQL**, **Supabase Auth**, **Supabase Realtime**, and **Private Object Storage**, configured for **Hetauda City College (HCC)** (`Asia/Kathmandu`, `NPR`) while supporting multi-tenant institutional isolation via `institution_id`.
+ScopeOS is a centralized, security-hardened College Management System built with **Next.js 16 App Router**, **TypeScript**, **Supabase PostgreSQL**, **Supabase Auth**, **Supabase Realtime**, and **Private Object Storage**, configured for **Hetauda City College (HCC)** (`Asia/Kathmandu`, `NPR`) while supporting multi-tenant institutional isolation via `institution_id`.
 
 ## Key Capabilities
 

@@ -1,4 +1,4 @@
-# YetaOS — Security Architecture
+# ScopeOS — Security Architecture
 
 ## 1. Centralized RBAC & Server-Side Authorization
 

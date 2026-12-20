@@ -18,6 +18,7 @@ import { hasPermission } from '@/lib/rbac-shared'
 import { nepalDateKey } from '@/lib/nepal-date'
 import type { FeeInvoice, LibraryCategory, StudentEnrollment, StudentNoteRecord } from '@/lib/erp-types'
 import type { StaffMember } from '@/components/staff-workspace'
+import { HairlineStatStrip, NavyHeroBand, PageHeader, PastelBadge, SegmentedTabs } from '@/components/ui/workspace-primitives'
 
 export type Student = {
   id: string
@@ -34,6 +35,8 @@ export type Student = {
   user_id?: string | null
   status?: string
   photo_file_id?: string | null
+  class_id?: string | null
+  section_id?: string | null
 }
 export type Book = {
   id: string
@@ -179,39 +182,31 @@ export function LibraryWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Operations</span>
-            <span>/</span>
-            <span>Library</span>
-          </div>
-          <div className="title-line">
-            <h1>Library</h1>
-            <span className="live-badge">
-              <span /> COLLECTION
-            </span>
-          </div>
-          <p>Catalogue inventory, student &amp; teacher circulation, overdue fines, and reports.</p>
-        </div>
-        {canManage && !loadError ? (
-          <div className="library-actions">
-            <a className="outline-button" href={`/api/exports/library-overdue?institutionId=${encodeURIComponent(institutionId!)}`}>
-              <Download size={14} /> Overdue CSV
-            </a>
-            <button type="button" className="outline-button" onClick={() => { setMessage(''); setDialog('loan') }}>
-              Issue a copy
+      <PageHeader
+        breadcrumbs={['Operations', 'Library']}
+        title="Library Inventory & Circulation"
+        subtitle="Catalogue inventory, student & teacher circulation, overdue fines, and reports."
+        badge={<PastelBadge tone="lavender">Library Collection</PastelBadge>}
+        actions={
+          canManage && !loadError ? (
+            <>
+              <a className="outline-button" href={`/api/exports/library-overdue?institutionId=${encodeURIComponent(institutionId!)}`}>
+                <Download size={14} /> Overdue CSV
+              </a>
+              <button type="button" className="outline-button" onClick={() => { setMessage(''); setDialog('loan') }}>
+                Issue a copy
+              </button>
+              <button type="button" className="primary-button" onClick={() => { setMessage(''); setDialog('book') }}>
+                <Plus size={15} /> Register book
+              </button>
+            </>
+          ) : (
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
             </button>
-            <button type="button" className="primary-button" onClick={() => { setMessage(''); setDialog('book') }}>
-              <Plus size={15} /> Register book
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        )}
-      </div>
+          )
+        }
+      />
 
       {!authorized ? (
         <section className="module-empty panel">
@@ -228,46 +223,28 @@ export function LibraryWorkspace({
         <div className="empty-row panel" role="alert">Library records could not be loaded. Refresh the page to try again.</div>
       ) : (
         <>
-          <div className="metrics library-metrics">
-            <article className="metric">
-              <div className="metric-top"><span>Titles</span><BookOpen size={16} /></div>
-              <strong className="tabular">{visibleBooks.length}</strong>
-              <small>{categories.length} categories</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top"><span>Available copies</span></div>
-              <strong className="tabular">{available.length}</strong>
-              <small>Ready to issue</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top"><span>On loan</span></div>
-              <strong className="tabular">{openLoans.length}</strong>
-              <small>Students &amp; teachers</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top"><span>Overdue</span></div>
-              <strong className="tabular">{openLoans.filter(loan => loan.due_on < today).length}</strong>
-              <small>Past return due date</small>
-            </article>
-          </div>
+          <HairlineStatStrip
+            items={[
+              { label: 'Catalog Titles', value: visibleBooks.length, hint: `${categories.length} categories` },
+              { label: 'Available Copies', value: available.length, hint: 'Ready to issue' },
+              { label: 'Currently Issued', value: openLoans.length, hint: 'Students & teachers' },
+              { label: 'Overdue Books', value: openLoans.filter(loan => loan.due_on < today).length, hint: 'Past return due date' },
+            ]}
+          />
 
           {message && !dialog && <p className="admission-message" role="status">{message}</p>}
 
           <section className="panel">
             <div className="library-toolbar">
-              <div className="library-tabs" aria-label="Library views">
-                <button type="button" aria-pressed={tab === 'catalogue'} onClick={() => setTab('catalogue')}>
-                  Book catalogue ({visibleBooks.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'loans'} onClick={() => setTab('loans')}>
-                  Loans &amp; returns ({loans.length})
-                </button>
-                {canManage && (
-                  <button type="button" aria-pressed={tab === 'categories'} onClick={() => setTab('categories')}>
-                    Categories ({categories.length})
-                  </button>
-                )}
-              </div>
+              <SegmentedTabs
+                active={tab}
+                onChange={setTab}
+                tabs={[
+                  { id: 'catalogue', label: 'Book catalogue', count: visibleBooks.length },
+                  { id: 'loans', label: 'Loans & returns', count: loans.length },
+                  ...(canManage ? [{ id: 'categories' as const, label: 'Categories', count: categories.length }] : []),
+                ]}
+              />
               <label className="library-search">
                 <Search size={15} />
                 <span className="sr-only">Search library</span>
@@ -554,13 +531,14 @@ export function StudentsWorkspace({
   enrollments?: StudentEnrollment[]
   invoices?: FeeInvoice[]
   studentNotes?: StudentNoteRecord[]
-  academicYears?: { id: string; name: string }[]
+  academicYears?: { id: string; name: string; is_current?: boolean }[]
   programs?: { id: string; name: string }[]
-  classes?: { id: string; name: string; program_id: string }[]
+  classes?: { id: string; name: string; program_id: string; academic_year_id?: string }[]
   sections?: { id: string; class_id: string; code: string }[]
 }) {
   const router = useRouter()
   const canEdit = Boolean(institutionId && hasPermission(role, 'students.write'))
+  const canViewFinance = Boolean(role && (hasPermission(role, 'finance.read') || role === 'parent'))
   const authorized = Boolean(email && role && (hasPermission(role, 'students.read') || role === 'student' || role === 'parent'))
 
   const [search, setSearch] = useState('')
@@ -570,6 +548,13 @@ export function StudentsWorkspace({
   const [dialog, setDialog] = useState<'promote' | 'note' | 'create_student' | 'csv_import' | null>(null)
   const [csvText, setCsvText] = useState('full_name,admission_number,roll_number,program,email,phone,date_of_birth\n')
   const [photoFileId, setPhotoFileId] = useState('')
+  const [newClassId, setNewClassId] = useState('')
+  const [newSectionId, setNewSectionId] = useState('')
+  const [newProgramName, setNewProgramName] = useState('')
+  const [newProgramId, setNewProgramId] = useState('')
+  const [newYearId, setNewYearId] = useState(
+    academicYears.find(y => y.is_current)?.id ?? academicYears[0]?.id ?? ''
+  )
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
 
@@ -607,44 +592,49 @@ export function StudentsWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Academics</span>
-            <span>/</span>
-            <span>Students</span>
-          </div>
-          <div className="title-line">
-            <h1>Student Information System</h1>
-            <span className="live-badge">
-              <span /> SIS REGISTER
-            </span>
-          </div>
-          <p>Student profiles, CSV import/export, class placement, enrollment history, marksheets, and dossiers.</p>
-        </div>
-        <div className="library-actions">
-          {authorized && institutionId && (
-            <>
-              <a className="outline-button" href={`/api/exports/students?institutionId=${encodeURIComponent(institutionId)}`}>
-                <Download size={14} /> Export CSV
-              </a>
-              {canEdit && (
-                <>
-                  <button type="button" className="outline-button" onClick={() => { setMsg(''); setDialog('csv_import') }}>
-                    <Upload size={14} /> Import CSV
-                  </button>
-                  <button type="button" className="primary-button" onClick={() => { setMsg(''); setPhotoFileId(''); setDialog('create_student') }}>
-                    <Plus size={14} /> Add student
-                  </button>
-                </>
-              )}
-            </>
-          )}
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumbs={['Academics', 'Students']}
+        title="Student Information System"
+        subtitle="Student profiles, CSV import/export, class placement, enrollment history, marksheets, and dossiers."
+        badge={<PastelBadge tone="blue">SIS Register</PastelBadge>}
+        actions={
+          <>
+            {authorized && institutionId && (
+              <>
+                <a className="outline-button" href={`/api/exports/students?institutionId=${encodeURIComponent(institutionId)}`}>
+                  <Download size={14} /> Export CSV
+                </a>
+                {canEdit && (
+                  <>
+                    <button type="button" className="outline-button" onClick={() => { setMsg(''); setDialog('csv_import') }}>
+                      <Upload size={14} /> Import CSV
+                    </button>
+                    <button
+                      type="button"
+                      className="primary-button"
+                      onClick={() => {
+                        setMsg('')
+                        setPhotoFileId('')
+                        setNewClassId('')
+                        setNewSectionId('')
+                        setNewProgramName('')
+                        setNewProgramId('')
+                        setNewYearId(academicYears.find(y => y.is_current)?.id ?? academicYears[0]?.id ?? '')
+                        setDialog('create_student')
+                      }}
+                    >
+                      <Plus size={14} /> Add student
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
+            </button>
+          </>
+        }
+      />
 
       {!authorized ? (
         <section className="module-empty panel">
@@ -663,205 +653,208 @@ export function StudentsWorkspace({
         <>
           {msg && !dialog && <p className="admission-message">{msg}</p>}
 
-          {activeStudent && (
-            <section className="panel" style={{ padding: 22 }}>
-              <div className="student-profile-heading" style={{ flexWrap: 'wrap', gap: 16 }}>
-                <span className="student-avatar" aria-hidden="true">
-                  {activeStudent.full_name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase()}
-                </span>
-                <div>
-                  <small>STUDENT INFORMATION RECORD</small>
-                  <h2>{activeStudent.full_name}</h2>
-                  <p>
-                    {activeStudent.program}
-                    {activeStudent.stream_name ? ` (${activeStudent.stream_name})` : ''} ·{' '}
-                    <span className="mono">{activeStudent.admission_number}</span>
-                    {activeStudent.roll_number ? ` · Roll #${activeStudent.roll_number}` : ''}
-                  </p>
-                </div>
-                <div className="library-actions" style={{ marginLeft: 'auto' }}>
-                  <a className="outline-button" href={`/api/marksheets/${activeStudent.id}`}>
-                    <Download size={13} /> PDF Marksheet
-                  </a>
-                  <button type="button" className="outline-button" onClick={() => window.print()}>
-                    <Printer size={13} /> Print Dossier
-                  </button>
-                  {canEdit && (
-                    <>
-                      <button type="button" className="outline-button" onClick={() => setDialog('note')}>
-                        <Plus size={13} /> Add note
-                      </button>
-                      <button type="button" className="primary-button" onClick={() => setDialog('promote')}>
-                        Promote / Transfer
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <div className="library-tabs" style={{ marginTop: 18 }}>
-                <button type="button" aria-pressed={dossierTab === 'overview'} onClick={() => setDossierTab('overview')}>Overview &amp; Exams</button>
-                <button type="button" aria-pressed={dossierTab === 'history'} onClick={() => setDossierTab('history')}>Academic History ({studentEnrollments.length})</button>
-                <button type="button" aria-pressed={dossierTab === 'finance'} onClick={() => setDossierTab('finance')}>Invoices ({studentInvoices.length})</button>
-                <button type="button" aria-pressed={dossierTab === 'notes'} onClick={() => setDossierTab('notes')}>Documents &amp; Notes ({studentNotesList.length})</button>
-              </div>
-
-              {dossierTab === 'overview' && (
-                <div className="student-insights" style={{ marginTop: 18, marginBottom: 0 }}>
-                  <div className="student-stat-row" style={{ marginTop: 0 }}>
-                    <div>
-                      <small>Average score</small>
-                      <strong>{averageScore === null ? '—' : `${averageScore}%`}</strong>
-                      <span>{completedExams.length} recorded exams</span>
-                    </div>
-                    <div>
-                      <small>Attendance</small>
-                      <strong>{attendanceRate === null ? '—' : `${attendanceRate}%`}</strong>
-                      <span>{studentAttendance.length} attendance records</span>
-                    </div>
-                    <div>
-                      <small>Batch / Program</small>
-                      <strong className="student-program-value">{activeStudent.batch_label || activeStudent.program}</strong>
-                      <span>{activeStudent.financial_hold ? 'Financial hold active' : 'Good standing'}</span>
-                    </div>
-                  </div>
-                  <div>
-                    {completedExams.length ? (
-                      <div className="student-result-list" style={{ marginTop: 0 }}>
-                        {completedExams.slice(0, 4).map(({ exam, mark }) => {
-                          const score = Math.round((mark.marks / exam.maximum_marks) * 100)
-                          return (
-                            <div className="student-result-row" key={mark.id}>
-                              <div><strong>{exam.subject}</strong><small>{exam.title} · {exam.exam_date}</small></div>
-                              <div className="student-score-track" aria-label={`${score}%`}><span style={{ width: `${score}%` }} /></div>
-                              <b>{mark.marks}/{exam.maximum_marks}</b>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    ) : (
-                      <p className="student-empty">Exam results will appear here when recorded.</p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {dossierTab === 'history' && (
-                <div className="admission-table-wrap" style={{ marginTop: 14 }}>
-                  {studentEnrollments.length === 0 ? (
-                    <p className="student-empty">No historical enrollment entries recorded yet.</p>
-                  ) : (
-                    <table className="admission-table">
-                      <thead><tr><th>ACADEMIC YEAR</th><th>CLASS / PROGRAM</th><th>ROLL</th><th>ENROLLED</th><th>STATUS</th><th>REMARKS</th></tr></thead>
-                      <tbody>
-                        {studentEnrollments.map(en => (
-                          <tr key={en.id}>
-                            <td><strong>{academicYears.find(y => y.id === en.academic_year_id)?.name ?? 'Year'}</strong></td>
-                            <td>{classes.find(c => c.id === en.class_id)?.name ?? programs.find(p => p.id === en.program_id)?.name ?? activeStudent.program}</td>
-                            <td className="mono">{en.roll_number ?? '—'}</td>
-                            <td className="mono">{en.enrolled_on}</td>
-                            <td><span className={`status-pill ${en.status === 'active' ? 'status-approved' : ''}`}>{en.status}</span></td>
-                            <td>{en.remarks ?? '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              )}
-
-              {dossierTab === 'finance' && (
-                <div className="admission-table-wrap" style={{ marginTop: 14 }}>
-                  {studentInvoices.length === 0 ? (
-                    <p className="student-empty">No fee invoices generated for this student.</p>
-                  ) : (
-                    <table className="admission-table">
-                      <thead><tr><th>INVOICE</th><th>DUE DATE</th><th>TOTAL</th><th>PAID</th><th>BALANCE</th><th>STATUS</th></tr></thead>
-                      <tbody>
-                        {studentInvoices.map(inv => (
-                          <tr key={inv.id}>
-                            <td className="mono"><strong>{inv.invoice_number}</strong></td>
-                            <td className="mono">{inv.due_date}</td>
-                            <td className="tabular">{money(inv.total_paisa)}</td>
-                            <td className="tabular">{money(inv.paid_paisa)}</td>
-                            <td className="tabular"><strong>{money(Math.max(0, inv.total_paisa - inv.paid_paisa))}</strong></td>
-                            <td><span className={`status-pill ${inv.status === 'paid' ? 'status-approved' : inv.status === 'overdue' ? 'status-rejected' : 'status-pending'}`}>{inv.status}</span></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              )}
-
-              {dossierTab === 'notes' && (
-                <div style={{ marginTop: 14 }}>
-                  {studentNotesList.length === 0 ? (
-                    <p className="student-empty">No documents, certificates, or remarks recorded yet.</p>
-                  ) : (
-                    <div className="foundation-list">
-                      {studentNotesList.map(n => (
-                        <div className="foundation-row" key={n.id}>
-                          <span><strong>{n.title}</strong><small>{n.details || 'No additional notes'} · <span className="mono">{n.recorded_on}</span></small></span>
-                          <span className="foundation-status">{n.record_type}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
-          )}
-
-          <section className="panel student-register-panel">
-            <div className="library-toolbar">
+          <div className="split-workbench">
+            {/* Left Master Student Directory Rail */}
+            <aside className="bg-white border border-[#E6EBF2] rounded-2xl p-4 flex flex-col gap-3">
               <div>
-                <h2>Student register</h2>
-                <p>{students.length} registered · click any student to inspect their full dossier</p>
+                <h2 className="text-[14.5px] font-bold text-slate-900">Student Directory</h2>
+                <p className="text-[11.5px] text-slate-500">{students.length} registered · select to inspect</p>
               </div>
-              <div className="register-filters">
-                <select className="register-select" aria-label="Filter by program" value={programFilter} onChange={e => setProgramFilter(e.target.value)}>
-                  <option value="">All programs</option>
-                  {programNames.map(item => <option key={item} value={item}>{item}</option>)}
-                </select>
-                <label className="library-search">
-                  <Search size={15} />
-                  <span className="sr-only">Search students</span>
-                  <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search students" />
-                </label>
-              </div>
-            </div>
+              <label className="library-search" style={{ width: '100%' }}>
+                <Search size={14} />
+                <span className="sr-only">Search students</span>
+                <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name, roll or ID" />
+              </label>
+              <select className="register-select" style={{ width: '100%' }} aria-label="Filter by program" value={programFilter} onChange={e => setProgramFilter(e.target.value)}>
+                <option value="">All programs ({students.length})</option>
+                {programNames.map(item => <option key={item} value={item}>{item}</option>)}
+              </select>
 
-            {filtered.length === 0 ? (
-              <div className="empty-row">{students.length ? 'No students match your search.' : 'No students have been registered yet.'}</div>
-            ) : (
-              <div className="admission-table-wrap">
-                <table className="admission-table">
-                  <thead><tr><th>STUDENT</th><th>ADMISSION NO</th><th>PROGRAM / STREAM</th><th>ATTENDANCE</th><th>STATUS</th></tr></thead>
-                  <tbody>
-                    {filtered.map(student => {
-                      const attendanceCount = records.filter(record => record.student_id === student.id).length
-                      const isSelected = student.id === activeStudent?.id
-                      return (
-                        <tr key={student.id} className={isSelected ? 'student-row-selected' : ''}>
-                          <td>
-                            <button type="button" className="student-name-button" onClick={() => setSelectedId(student.id)} aria-pressed={isSelected}>
-                              <strong>{student.full_name}</strong>
-                              <small>{isSelected ? 'Viewing dossier' : 'Inspect dossier'}</small>
-                            </button>
-                          </td>
-                          <td className="mono" style={{ fontSize: 11.5 }}>{student.admission_number}</td>
-                          <td>{student.program}{student.stream_name && <small>{student.stream_name}</small>}</td>
-                          <td className="tabular">{attendanceCount} records</td>
-                          <td><span className={`status-pill ${student.active ? 'status-approved' : 'status-rejected'}`}>{student.active ? 'Active' : 'Inactive'}</span></td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
+              <div className="divide-y divide-slate-100 max-h-[540px] overflow-y-auto pr-1">
+                {filtered.length === 0 ? (
+                  <div className="empty-row" style={{ padding: '18px 8px' }}>
+                    {students.length ? 'No matching students.' : 'No students registered yet.'}
+                  </div>
+                ) : (
+                  filtered.map(student => {
+                    const isSelected = student.id === activeStudent?.id
+                    const attendanceCount = records.filter(record => record.student_id === student.id).length
+                    return (
+                      <button
+                        key={student.id}
+                        type="button"
+                        onClick={() => setSelectedId(student.id)}
+                        aria-pressed={isSelected}
+                        className={`w-full py-2.5 px-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left transition-colors ${
+                          isSelected ? 'bg-[#101F38] text-white' : 'hover:bg-slate-50 text-slate-900'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`w-8 h-8 rounded-lg text-[11px] font-bold grid place-items-center shrink-0 ${
+                              isSelected ? 'bg-white/15 text-white' : 'bg-[#EDF4FF] text-[#1E40AF]'
+                            }`}
+                          >
+                            {student.full_name.split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase()}
+                          </span>
+                          <div className="min-w-0">
+                            <strong className="block text-[13px] font-semibold truncate">{student.full_name}</strong>
+                            <span className={`block text-[11px] truncate font-mono ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                              {student.admission_number} · {student.program}
+                            </span>
+                          </div>
+                        </div>
+                        <span className={`text-[10.5px] font-mono shrink-0 ${isSelected ? 'text-emerald-300' : 'text-slate-400'}`}>
+                          {attendanceCount}d
+                        </span>
+                      </button>
+                    )
+                  })
+                )}
               </div>
-            )}
-          </section>
+            </aside>
+
+            {/* Right Open Student Dossier Workspace */}
+            <div className="flex flex-col gap-4 min-w-0">
+              {!activeStudent ? (
+                <section className="panel p-8 text-center">
+                  <p className="text-sm text-slate-500">Select a student from the directory rail to inspect their dossier.</p>
+                </section>
+              ) : (
+                <>
+                  <NavyHeroBand
+                    eyebrow="STUDENT INFORMATION DOSSIER"
+                    title={activeStudent.full_name}
+                    subtitle={`${activeStudent.program}${activeStudent.stream_name ? ` (${activeStudent.stream_name})` : ''} · ${activeStudent.admission_number}${activeStudent.roll_number ? ` · Roll #${activeStudent.roll_number}` : ''}`}
+                    actions={
+                      <>
+                        <a className="outline-button" style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', borderColor: 'rgba(255,255,255,0.2)' }} href={`/api/marksheets/${activeStudent.id}`}>
+                          <Download size={13} /> PDF Marksheet
+                        </a>
+                        <button type="button" className="outline-button" style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', borderColor: 'rgba(255,255,255,0.2)' }} onClick={() => window.print()}>
+                          <Printer size={13} /> Print
+                        </button>
+                        {canEdit && (
+                          <>
+                            <button type="button" className="outline-button" style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', borderColor: 'rgba(255,255,255,0.2)' }} onClick={() => setDialog('note')}>
+                              <Plus size={13} /> Note
+                            </button>
+                            <button type="button" className="primary-button" style={{ background: '#ffffff', color: '#101F38' }} onClick={() => setDialog('promote')}>
+                              Promote / Transfer
+                            </button>
+                          </>
+                        )}
+                      </>
+                    }
+                    metrics={[
+                      { label: 'Average Score', value: averageScore === null ? '—' : `${averageScore}%`, hint: `${completedExams.length} recorded exams` },
+                      { label: 'Attendance Rate', value: attendanceRate === null ? '—' : `${attendanceRate}%`, hint: `${studentAttendance.length} logged days` },
+                      { label: 'Standing', value: activeStudent.financial_hold ? 'Hold' : (activeStudent.active ? 'Active' : 'Inactive'), hint: activeStudent.batch_label || activeStudent.program },
+                    ]}
+                  />
+
+                  <section className="panel" style={{ padding: 20 }}>
+                    <SegmentedTabs
+                      active={dossierTab}
+                      onChange={setDossierTab}
+                      tabs={[
+                        { id: 'overview', label: 'Overview & Exams' },
+                        { id: 'history', label: 'Academic History', count: studentEnrollments.length },
+                        ...(canViewFinance ? [{ id: 'finance' as const, label: 'Invoices', count: studentInvoices.length }] : []),
+                        { id: 'notes', label: 'Documents & Notes', count: studentNotesList.length },
+                      ]}
+                    />
+
+                    {dossierTab === 'overview' && (
+                      <div className="mt-4">
+                        {completedExams.length ? (
+                          <div className="student-result-list" style={{ marginTop: 0 }}>
+                            {completedExams.map(({ exam, mark }) => {
+                              const score = Math.round((mark.marks / exam.maximum_marks) * 100)
+                              return (
+                                <div className="student-result-row" key={mark.id}>
+                                  <div><strong>{exam.subject}</strong><small>{exam.title} · {exam.exam_date}</small></div>
+                                  <div className="student-score-track" aria-label={`${score}%`}><span style={{ width: `${score}%` }} /></div>
+                                  <b>{mark.marks}/{exam.maximum_marks}</b>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        ) : (
+                          <p className="student-empty">Exam results will appear here when recorded.</p>
+                        )}
+                      </div>
+                    )}
+
+                    {dossierTab === 'history' && (
+                      <div className="admission-table-wrap" style={{ marginTop: 14 }}>
+                        {studentEnrollments.length === 0 ? (
+                          <p className="student-empty">No historical enrollment entries recorded yet.</p>
+                        ) : (
+                          <table className="admission-table">
+                            <thead><tr><th>ACADEMIC YEAR</th><th>CLASS / PROGRAM</th><th>ROLL</th><th>ENROLLED</th><th>STATUS</th><th>REMARKS</th></tr></thead>
+                            <tbody>
+                              {studentEnrollments.map(en => (
+                                <tr key={en.id}>
+                                  <td><strong>{academicYears.find(y => y.id === en.academic_year_id)?.name ?? 'Year'}</strong></td>
+                                  <td>{classes.find(c => c.id === en.class_id)?.name ?? programs.find(p => p.id === en.program_id)?.name ?? activeStudent.program}</td>
+                                  <td className="mono">{en.roll_number ?? '—'}</td>
+                                  <td className="mono">{en.enrolled_on}</td>
+                                  <td><span className={`status-pill ${en.status === 'active' ? 'status-approved' : ''}`}>{en.status}</span></td>
+                                  <td>{en.remarks ?? '—'}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                      </div>
+                    )}
+
+                    {canViewFinance && dossierTab === 'finance' && (
+                      <div className="admission-table-wrap" style={{ marginTop: 14 }}>
+                        {studentInvoices.length === 0 ? (
+                          <p className="student-empty">No fee invoices generated for this student.</p>
+                        ) : (
+                          <table className="admission-table">
+                            <thead><tr><th>INVOICE</th><th>DUE DATE</th><th>TOTAL</th><th>PAID</th><th>BALANCE</th><th>STATUS</th></tr></thead>
+                            <tbody>
+                              {studentInvoices.map(inv => (
+                                <tr key={inv.id}>
+                                  <td className="mono"><strong>{inv.invoice_number}</strong></td>
+                                  <td className="mono">{inv.due_date}</td>
+                                  <td className="tabular">{money(inv.total_paisa)}</td>
+                                  <td className="tabular">{money(inv.paid_paisa)}</td>
+                                  <td className="tabular"><strong>{money(Math.max(0, inv.total_paisa - inv.paid_paisa))}</strong></td>
+                                  <td><span className={`status-pill ${inv.status === 'paid' ? 'status-approved' : inv.status === 'overdue' ? 'status-rejected' : 'status-pending'}`}>{inv.status}</span></td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                      </div>
+                    )}
+
+                    {dossierTab === 'notes' && (
+                      <div style={{ marginTop: 14 }}>
+                        {studentNotesList.length === 0 ? (
+                          <p className="student-empty">No documents, certificates, or remarks recorded yet.</p>
+                        ) : (
+                          <div className="foundation-list">
+                            {studentNotesList.map(n => (
+                              <div className="foundation-row" key={n.id}>
+                                <span><strong>{n.title}</strong><small>{n.details || 'No additional notes'} · <span className="mono">{n.recorded_on}</span></small></span>
+                                <span className="foundation-status">{n.record_type}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                </>
+              )}
+            </div>
+          </div>
         </>
       )}
 
@@ -877,15 +870,22 @@ export function StudentsWorkspace({
                 e.preventDefault()
                 setBusy(true)
                 setMsg('')
-                const fd = new FormData(e.currentTarget)
-                if (photoFileId) fd.set('photoFileId', photoFileId)
-                const res = await createStudentDirect(institutionId!, fd)
-                setBusy(false)
-                if (res.error) setMsg(res.error)
-                else {
-                  setDialog(null)
-                  setMsg('Student registered successfully.')
-                  router.refresh()
+                try {
+                  const fd = new FormData(e.currentTarget)
+                  if (photoFileId) fd.set('photoFileId', photoFileId)
+                  if (newProgramId) fd.set('programId', newProgramId)
+                  const res = await createStudentDirect(institutionId!, fd)
+                  if (res.error) setMsg(res.error)
+                  else {
+                    setDialog(null)
+                    setMsg(res.message || 'Student registered successfully.')
+                    if (res.studentId) setSelectedId(res.studentId)
+                    router.refresh()
+                  }
+                } catch {
+                  setMsg('Unable to reach server while creating student record. Please retry.')
+                } finally {
+                  setBusy(false)
                 }
               }}
             >
@@ -893,15 +893,99 @@ export function StudentsWorkspace({
                 <label>Full name<input name="fullName" required maxLength={150} /></label>
                 <label>Admission number<input name="admissionNumber" maxLength={40} placeholder="Auto-generated if blank" /></label>
                 <label>Roll number<input name="rollNumber" maxLength={30} /></label>
-                <label>Program<input name="program" required maxLength={140} placeholder="e.g. BBA / +2 Science" /></label>
-                <label>Class<select name="classId" defaultValue=""><option value="">Unassigned</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-                <label>Section<select name="sectionId" defaultValue=""><option value="">Unassigned</option>{sections.map(s => <option key={s.id} value={s.id}>{s.code}</option>)}</select></label>
-                <label>Academic year<select name="academicYearId" defaultValue={academicYears[0]?.id ?? ''}><option value="">Select year</option>{academicYears.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
+                <label>
+                  Program
+                  <input
+                    name="program"
+                    required
+                    maxLength={140}
+                    list="scopeos-program-list"
+                    placeholder="Select or type program (e.g. BBS)"
+                    value={newProgramName}
+                    onChange={e => {
+                      const val = e.target.value
+                      setNewProgramName(val)
+                      const match = programs.find(p => p.name.toLowerCase() === val.trim().toLowerCase())
+                      setNewProgramId(match?.id ?? '')
+                    }}
+                  />
+                  <datalist id="scopeos-program-list">
+                    {programs.map(p => (
+                      <option key={p.id} value={p.name} />
+                    ))}
+                  </datalist>
+                </label>
+                <label>
+                  Academic year
+                  <select
+                    name="academicYearId"
+                    value={newYearId}
+                    onChange={e => {
+                      setNewYearId(e.target.value)
+                      setNewClassId('')
+                      setNewSectionId('')
+                    }}
+                  >
+                    <option value="">Select year</option>
+                    {academicYears.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Class
+                  <select
+                    name="classId"
+                    value={newClassId}
+                    onChange={e => {
+                      const cid = e.target.value
+                      setNewClassId(cid)
+                      setNewSectionId('')
+                      const cls = classes.find(c => c.id === cid)
+                      if (cls) {
+                        const prog = programs.find(p => p.id === cls.program_id)
+                        if (prog) {
+                          setNewProgramName(prog.name)
+                          setNewProgramId(prog.id)
+                        }
+                        if (cls.academic_year_id) setNewYearId(cls.academic_year_id)
+                      }
+                    }}
+                  >
+                    <option value="">Unassigned</option>
+                    {classes
+                      .filter(c => !newYearId || !c.academic_year_id || c.academic_year_id === newYearId)
+                      .map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Section
+                  <select
+                    name="sectionId"
+                    value={newSectionId}
+                    disabled={!newClassId}
+                    onChange={e => setNewSectionId(e.target.value)}
+                  >
+                    <option value="">{newClassId ? 'Unassigned' : 'Select class first'}</option>
+                    {sections
+                      .filter(s => s.class_id === newClassId)
+                      .map(s => <option key={s.id} value={s.id}>{s.code}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Gender
+                  <select name="gender" defaultValue="">
+                    <option value="">Not specified</option>
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                    <option value="non_binary">Non-binary</option>
+                    <option value="prefer_not_to_say">Prefer not to say</option>
+                  </select>
+                </label>
                 <label>Date of birth<input name="dateOfBirth" type="date" /></label>
                 <label>Email<input name="email" type="email" maxLength={254} /></label>
                 <label>Phone<input name="phone" type="tel" maxLength={40} /></label>
                 <label>Guardian name<input name="guardianName" maxLength={150} /></label>
                 <label>Guardian phone<input name="guardianPhone" type="tel" maxLength={40} /></label>
+                <label>Guardian email<input name="guardianEmail" type="email" maxLength={254} /></label>
                 <label className="field-wide">Address<input name="address" maxLength={500} /></label>
                 {institutionId && (
                   <div className="field-wide">
@@ -915,9 +999,9 @@ export function StudentsWorkspace({
                   </div>
                 )}
               </div>
-              {msg && <p className="form-error">{msg}</p>}
+              {msg && <p className="form-error" role="alert">{msg}</p>}
               <div className="dialog-actions">
-                <button type="button" className="outline-button" onClick={() => setDialog(null)}>Cancel</button>
+                <button type="button" className="outline-button" onClick={() => setDialog(null)} disabled={busy}>Cancel</button>
                 <button type="submit" className="primary-button" disabled={busy}>{busy ? 'Saving…' : 'Register student'}</button>
               </div>
             </form>

@@ -3,46 +3,64 @@
 @import 'shadcn/tailwind.css';
 
 @theme inline {
-  --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, monospace;
-  --color-background: #f3f5f8;
-  --color-foreground: #0f213a;
-  --color-primary: #0f213a;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-background: #f6f7fa;
+  --color-foreground: #161b26;
+  --color-primary: #1b365d;
   --color-primary-foreground: #ffffff;
-  --color-muted: #eef2f6;
-  --color-muted-foreground: #68778c;
-  --color-border: #e5eaf1;
+  --color-muted: #f0f3f8;
+  --color-muted-foreground: #5f6b7e;
+  --color-border: #e6ebf2;
   --color-card: #ffffff;
-  --color-card-foreground: #0f213a;
+  --color-card-foreground: #161b26;
   --color-ring: #2c4c76;
-  --radius: 1.25rem;
+  --radius: 1rem;
 }
 
 :root {
   color-scheme: light;
-  --navy: #0f213a;
-  --navy-mid: #1e3a5f;
-  --navy-soft: #e8eef6;
-  --slate-accent: #3d628f;
+  --font-jakarta: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-plex-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --navy: #1b365d;
+  --navy-mid: #254879;
+  --navy-soft: #ecf2fa;
+  --slate-accent: #355d91;
   --slate-light: #8ea5c2;
-  --canvas: #f3f5f8;
+  --canvas: #f6f7fa;
   --surface: #ffffff;
-  --surface-soft: #f7f9fc;
-  --surface-tint: #eef2f7;
-  --border-hairline: rgba(15, 33, 58, 0.06);
-  --border-soft: #e4e9f0;
-  --text: #0f213a;
-  --text-secondary: #4a5a70;
-  --muted: #748499;
-  --muted-light: #97a5b7;
-  --success: #1b654a;
-  --success-bg: #e7f3ed;
-  --warning: #8d5c14;
-  --warning-bg: #faf2e2;
-  --danger: #983238;
-  --danger-bg: #faecec;
-  --shadow-float: 0 4px 24px rgba(15, 33, 58, 0.04), 0 1px 3px rgba(15, 33, 58, 0.03);
-  --shadow-lift: 0 10px 32px rgba(15, 33, 58, 0.07), 0 2px 6px rgba(15, 33, 58, 0.04);
+  --surface-soft: #f8f9fc;
+  --surface-tint: #eff3f8;
+  --border-hairline: #e7ecf3;
+  --border-soft: #dfe5ef;
+  --text: #161b26;
+  --text-secondary: #4c566a;
+  --muted: #687385;
+  --muted-light: #939dae;
+  --success: #047857;
+  --success-bg: #ecfdf5;
+  --warning: #b45309;
+  --warning-bg: #fef7e6;
+  --danger: #b91c1c;
+  --danger-bg: #fff1ee;
+  /* Controlled educational pastel category tokens */
+  --pastel-blue-bg: #edf4ff;
+  --pastel-blue-fg: #1d4ed8;
+  --pastel-blue-border: #d6e5ff;
+  --pastel-lavender-bg: #f4f0ff;
+  --pastel-lavender-fg: #6d28d9;
+  --pastel-lavender-border: #e5dbff;
+  --pastel-mint-bg: #ecfdf5;
+  --pastel-mint-fg: #047857;
+  --pastel-mint-border: #c6f0dc;
+  --pastel-cream-bg: #fef7e6;
+  --pastel-cream-fg: #b45309;
+  --pastel-cream-border: #f7e3b5;
+  --pastel-peach-bg: #fff1ee;
+  --pastel-peach-fg: #c2410c;
+  --pastel-peach-border: #fad7ce;
+  --shadow-float: 0 2px 12px rgba(22, 27, 38, 0.04), 0 1px 2px rgba(22, 27, 38, 0.03);
+  --shadow-lift: 0 10px 28px rgba(22, 27, 38, 0.07), 0 2px 6px rgba(22, 27, 38, 0.04);
   --shadow-modal: 0 24px 64px rgba(15, 33, 58, 0.22);
 }
 
@@ -55,16 +73,13 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background:
-    radial-gradient(circle at 8% 6%, #e7eef7 0%, transparent 38%),
-    radial-gradient(circle at 92% 10%, #eaeff6 0%, transparent 40%),
-    radial-gradient(circle at 75% 92%, #ebeff5 0%, transparent 45%),
-    var(--canvas);
-  background-attachment: fixed;
+  max-width: 100%;
+  overflow-x: clip;
+  background: var(--canvas);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -767,10 +782,16 @@ textarea:focus-visible {
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 20px 26px 28px;
+  padding: 20px 26px 36px;
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+/* Prevent flex-shrink clipping on tabs, panels, headers & cards inside scrollable column */
+.main-workspace > * {
+  flex-shrink: 0;
+  min-width: 0;
 }
 
 /* Mobile drawer fallback */
@@ -2274,21 +2295,27 @@ h2 {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 33, 58, 0.52);
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
   z-index: 65;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
+  overflow-y: auto;
 }
 
 .login-panel,
 .admission-dialog {
   position: relative;
   background: var(--surface);
-  border-radius: 24px;
-  padding: 30px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 20px;
+  padding: 28px;
   width: 100%;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  margin: auto;
   box-shadow: var(--shadow-modal);
 }
 
@@ -3305,13 +3332,31 @@ h2 {
 /* Foundation / Institution Setup */
 .foundation-tabs {
   display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
-  overflow-x: auto;
-  padding: 5px;
-  border-radius: 999px;
+  padding: 6px;
+  border-radius: 16px;
   background: var(--surface);
   box-shadow: var(--shadow-float);
   border: 1px solid var(--border-hairline);
+}
+
+.library-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.contextual-subnav {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .foundation-tab {
@@ -3655,5 +3700,951 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   SCOPEOS 2.0 SAAS EDUCATION DESIGN SYSTEM (REF 1 + REF 2 + REF 3 SYNTHESIS)
+   ========================================================================== */
+
+.table-scroll-wrap,
+.panel .table-wrap,
+.foundation-table-wrap,
+.erp-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.panel,
+.bento-card,
+.saas-card {
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 18px;
+  box-shadow: var(--shadow-float);
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.saas-card:hover {
+  border-color: var(--border-soft);
+}
+
+/* Pastel Domain Badges & Pills (Semantic Educational System) */
+.pastel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.pastel-badge-blue {
+  background: var(--pastel-blue-bg);
+  color: var(--pastel-blue-fg);
+  border-color: var(--pastel-blue-border);
+}
+
+.pastel-badge-lavender {
+  background: var(--pastel-lavender-bg);
+  color: var(--pastel-lavender-fg);
+  border-color: var(--pastel-lavender-border);
+}
+
+.pastel-badge-mint {
+  background: var(--pastel-mint-bg);
+  color: var(--pastel-mint-fg);
+  border-color: var(--pastel-mint-border);
+}
+
+.pastel-badge-cream {
+  background: var(--pastel-cream-bg);
+  color: var(--pastel-cream-fg);
+  border-color: var(--pastel-cream-border);
+}
+
+.pastel-badge-peach {
+  background: var(--pastel-peach-bg);
+  color: var(--pastel-peach-fg);
+  border-color: var(--pastel-peach-border);
+}
+
+.pastel-badge-slate {
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  border-color: var(--border-hairline);
+}
+
+/* Ref-3 Inspired Folder & Resource Category Tiles */
+.folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 14px;
+}
+
+.folder-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-float);
+  text-align: left;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.folder-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+  border-color: var(--border-soft);
+}
+
+.folder-tile.active {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 1px var(--navy), var(--shadow-float);
+}
+
+.folder-tile-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* Redesigned Minimalist Breadcrumb + Action Header */
+.saas-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 2px 2px 4px;
+}
+
+.saas-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+
+.saas-page-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.saas-page-subtitle {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+/* Segmented Navigation Tabs (Always visible, never clipped) */
+.saas-segmented-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  box-shadow: var(--shadow-float);
+}
+
+.saas-segmented-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  white-space: nowrap;
+}
+
+.saas-segmented-tab:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.saas-segmented-tab.active,
+.saas-segmented-tab[aria-pressed='true'] {
+  background: var(--navy);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(27, 54, 93, 0.22);
+}
+
+/* Ensure modals, forms, and action buttons inside panels stay sharp and never clip */
+.panel input,
+.panel select,
+.panel textarea,
+.saas-card input,
+.saas-card select,
+.saas-card textarea {
+  max-width: 100%;
+}
+
+.mobile-menu-trigger {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .mobile-menu-trigger {
+    display: inline-flex;
+  }
+
+  .main-workspace {
+    padding: 14px 14px 28px;
+  }
+
+  .saas-page-title {
+    font-size: 20px;
+  }
+
+  .floating-topbar {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  .floating-nav-pills,
+  .institution-pill {
+    display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .header-search-wrap {
+    display: none !important;
+  }
+
+  .profile-pill-copy {
+    display: none !important;
+  }
+
+  .login-panel,
+  .admission-dialog {
+    padding: 20px;
+    border-radius: 16px;
+  }
+}
+
+/* ==========================================================================
+   SCOPEOS 2.0 ARCHITECTURAL SHELL — DEEP NAVY SPINE + CARVED WORKSPACE CANVAS
+   ========================================================================== */
+
+.yeta-architect-shell {
+  display: flex;
+  min-height: 100dvh;
+  width: 100%;
+  background: #101f38;
+  color: var(--text);
+}
+
+.yeta-navy-sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 0 16px 14px;
+  color: #dbe6f7;
+  transition: width 0.2s ease;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: hidden;
+  z-index: 30;
+}
+
+.yeta-navy-sidebar.collapsed {
+  width: 76px;
+  padding-left: 10px;
+}
+
+.yeta-sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 14px 18px 8px;
+}
+
+.yeta-brand-btn {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: transparent;
+  border: 0;
+  color: #ffffff;
+  text-align: left;
+  min-width: 0;
+}
+
+.yeta-brand-crest {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #254678, #193157);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.yeta-brand-copy strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.yeta-brand-copy small {
+  display: block;
+  font-size: 11px;
+  color: #93abce;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yeta-collapse-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #c2d4ed;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.yeta-collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.yeta-navy-nav {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.yeta-navy-nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.yeta-navy-nav::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+
+.yeta-nav-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #7c96bd;
+  padding: 12px 12px 4px;
+}
+
+.yeta-navy-sidebar.collapsed .yeta-nav-group-label {
+  display: none;
+}
+
+.yeta-nav-item {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 14px 0 0 14px;
+  background: transparent;
+  color: #c8d7ec;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.yeta-nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+/* Signature carved active bridge seamlessly flowing into the smoke-white canvas */
+.yeta-nav-item.active {
+  background: #f7f8fb;
+  color: #101f38;
+  font-weight: 700;
+}
+
+.yeta-nav-item.active::before,
+.yeta-nav-item.active::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.yeta-nav-item.active::before {
+  top: -14px;
+  background: radial-gradient(circle at 0 0, transparent 14px, #f7f8fb 14.5px);
+}
+
+.yeta-nav-item.active::after {
+  bottom: -14px;
+  background: radial-gradient(circle at 0 100%, transparent 14px, #f7f8fb 14.5px);
+}
+
+.yeta-nav-count {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #dbe6f7;
+}
+
+.yeta-nav-item.active .yeta-nav-count {
+  background: #e3e9f3;
+  color: #101f38;
+}
+
+.yeta-navy-sidebar.collapsed .yeta-nav-label,
+.yeta-navy-sidebar.collapsed .yeta-nav-count,
+.yeta-navy-sidebar.collapsed .yeta-brand-copy,
+.yeta-navy-sidebar.collapsed .yeta-sidebar-identity-card {
+  display: none;
+}
+
+.yeta-sidebar-identity-card {
+  margin: 12px 14px 0 0;
+  padding: 13px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2ebf8;
+}
+
+.yeta-sidebar-identity-card strong {
+  display: block;
+  font-size: 12.5px;
+  color: #ffffff;
+}
+
+.yeta-sidebar-identity-card small {
+  display: block;
+  font-size: 11px;
+  color: #9bb2d4;
+  margin-top: 2px;
+}
+
+.yeta-workspace-canvas {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 10px 10px 10px 0;
+  border-radius: 22px;
+  background: #f7f8fb;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(7, 15, 29, 0.35);
+}
+
+.yeta-canvas-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 24px;
+  background: #ffffff;
+  border-bottom: 1px solid #e6ebf2;
+  flex-shrink: 0;
+}
+
+.yeta-domain-tabs {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.yeta-domain-tab {
+  position: relative;
+  background: transparent;
+  border: 0;
+  padding: 6px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b768a;
+  transition: color 0.14s ease;
+}
+
+.yeta-domain-tab:hover {
+  color: #101f38;
+}
+
+.yeta-domain-tab.active {
+  color: #101f38;
+  font-weight: 700;
+}
+
+.yeta-domain-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -13px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: #101f38;
+}
+
+.yeta-canvas-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 26px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.yeta-canvas-scroll > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+/* Signature Navy Hero Telemetry Band (distinct non-card component) */
+.navy-hero-band {
+  background: linear-gradient(125deg, #101f38 0%, #1a335c 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 20px 24px;
+  box-shadow: 0 10px 28px rgba(16, 31, 56, 0.16);
+}
+
+.navy-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.navy-hero-eyebrow {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #92add3;
+}
+
+.navy-hero-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-top: 3px;
+  color: #ffffff;
+}
+
+.navy-hero-sub {
+  font-size: 12.5px;
+  color: #bfd0e9;
+  margin-top: 2px;
+}
+
+.navy-hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  padding-top: 16px;
+}
+
+.navy-hero-metric {
+  padding-right: 12px;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.navy-hero-metric:last-child {
+  border-right: 0;
+}
+
+.navy-hero-metric-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #9db7dc;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.navy-hero-metric-value {
+  display: block;
+  font-size: 21px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 3px;
+}
+
+.navy-hero-metric-hint {
+  display: block;
+  font-size: 11px;
+  color: #8ca5c9;
+  margin-top: 2px;
+}
+
+/* Open Editorial Hairline KPI Strip */
+.hairline-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  background: #ffffff;
+  border: 1px solid #e6ebf2;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.hairline-stat-cell {
+  padding: 14px 18px;
+  border-right: 1px solid #eef2f7;
+  border-bottom: 1px solid #eef2f7;
+  text-align: left;
+  background: transparent;
+}
+
+.hairline-stat-cell:last-child {
+  border-right: 0;
+}
+
+.hairline-stat-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b768a;
+}
+
+.hairline-stat-val {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  color: #101f38;
+  margin-top: 3px;
+}
+
+.hairline-stat-hint {
+  display: block;
+  font-size: 11.5px;
+  color: #7c879b;
+  margin-top: 2px;
+}
+
+/* Split Workbench Shells (Master-Detail / Asymmetrical Layout) */
+.split-workbench {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.executive-tri-grid {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1.45fr) 300px;
+  gap: 18px;
+  align-items: start;
+}
+
+/* Horizontal Admissions Pipeline Ribbon */
+.pipeline-ribbon {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+
+.pipeline-stage-step {
+  position: relative;
+  padding: 13px 15px;
+  background: #ffffff;
+  border: 1px solid #e6ebf2;
+  border-radius: 12px;
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.pipeline-stage-step:hover {
+  border-color: #c2cee0;
+  transform: translateY(-1px);
+}
+
+.pipeline-stage-step.active {
+  border-color: #101f38;
+  background: #f2f5fa;
+}
+
+@media (max-width: 1220px) {
+  .executive-tri-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 960px) {
+  .yeta-architect-shell {
+    flex-direction: column;
+    background: #f7f8fb;
+  }
+
+  .yeta-navy-sidebar {
+    display: none;
+  }
+
+  .yeta-workspace-canvas {
+    margin: 0;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .yeta-canvas-topbar {
+    padding: 10px 14px;
+  }
+
+  .yeta-domain-tabs {
+    display: none;
+  }
+
+  .yeta-canvas-scroll {
+    padding: 14px 14px 28px;
+  }
+
+  .split-workbench,
+  .executive-tri-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================================
+   SCOPEOS GLOBAL AUTO-DISMISS TOAST & TRANSIENT BANNER SYSTEM (1-3s max)
+   ============================================================================ */
+
+@keyframes scopeos-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes scopeos-toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+.scopeos-toast-stack {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(390px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.scopeos-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  animation: scopeos-toast-in 180ms ease-out forwards;
+}
+
+.scopeos-toast.exiting {
+  animation: scopeos-toast-out 200ms ease-in forwards;
+}
+
+.scopeos-toast-success {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.scopeos-toast-error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.scopeos-toast-warning {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.scopeos-toast-info {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+
+.scopeos-banner-exiting {
+  opacity: 0 !important;
+  transform: translateY(-4px);
+  transition: opacity 200ms ease, transform 200ms ease;
+  pointer-events: none;
+}
+
+.scopeos-banner-hidden {
+  display: none !important;
+}
+
+/* ============================================================================
+   ScopeOS Final Responsive, Overflow & Accessibility Hardening (320px–1920px)
+   ============================================================================ */
+
+/* Prevent long emails, URLs, and institution names from forcing horizontal overflow */
+p,
+li,
+td,
+th,
+h1,
+h2,
+h3,
+h4,
+.email,
+.user-email,
+.brand-name,
+.yeta-user-email {
+  overflow-wrap: break-word;
+}
+
+/* Ensure flex/grid children shrink cleanly */
+main,
+.workspace-content,
+.content-panel,
+.yeta-main,
+.yeta-content {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Touch-friendly horizontal scroll on wide data tables */
+.table-scroll,
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Modal scroll safety for short viewports and mobile keyboards */
+.modal-backdrop,
+.modal-overlay {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modal-panel,
+.modal-card,
+.login-panel {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+
+@media (max-width: 640px) {
+  .module-drawer {
+    width: min(88vw, 320px);
+    max-width: 100vw;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .action-row,
+  .toolbar-actions,
+  .filter-row,
+  .panel-header-actions {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  /* Avoid iOS zoom on input focus while maintaining compact desktop sizing */
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Keep focus outlines high-contrast and consistent across interactive links */
+a:focus-visible {
+  outline: 2px solid var(--slate-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

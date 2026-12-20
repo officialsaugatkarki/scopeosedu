@@ -8,6 +8,8 @@ import { calculateGrade } from '@/lib/grading'
 import { hasPermission } from '@/lib/rbac-shared'
 import type { Student } from '@/components/library-workspace'
 import type { GradingScale } from '@/lib/erp-types'
+import { PageHeader, PastelBadge } from '@/components/ui/workspace-primitives'
+import { useAutoDismiss } from '@/components/ui/toast-system'
 
 export type Examination = {
   id: string
@@ -64,6 +66,7 @@ export function ExaminationsWorkspace({
   const [dialog, setDialog] = useState<'exam' | 'mark' | 'publish' | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  useAutoDismiss(message, () => setMessage(''))
   const [calendarMonth, setCalendarMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1)
   )
@@ -131,39 +134,31 @@ export function ExaminationsWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Academics</span>
-            <span>/</span>
-            <span>Exams</span>
-          </div>
-          <div className="title-line">
-            <h1>Exams</h1>
-            <span className="live-badge">
-              <span /> REGISTER
-            </span>
-          </div>
-          <p>Schedule assessments and maintain a locked institutional results register.</p>
-        </div>
-        {canManageExams && !loadError ? (
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => {
-              setMessage('')
-              setDialog('exam')
-            }}
-            disabled={!programs.length}
-          >
-            <Plus size={15} /> Create examination
-          </button>
-        ) : (
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        )}
-      </div>
+      <PageHeader
+        breadcrumbs={['Academics', 'Examinations']}
+        title="Examinations & Results"
+        subtitle="Schedule assessments, record marksheets with GPA grading scales, and manage result publication."
+        badge={<PastelBadge tone="blue">Result Register</PastelBadge>}
+        actions={
+          canManageExams && !loadError ? (
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => {
+                setMessage('')
+                setDialog('exam')
+              }}
+              disabled={!programs.length}
+            >
+              <Plus size={15} /> Create examination
+            </button>
+          ) : (
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
+            </button>
+          )
+        }
+      />
 
       {!authorized ? (
         <section className="module-empty panel">

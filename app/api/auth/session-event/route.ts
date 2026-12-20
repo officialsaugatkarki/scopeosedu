@@ -41,8 +41,18 @@ export async function POST(request: NextRequest) {
   const { event, email, institutionId } = parsed.data
 
   if (user) {
-    // Determine institution from membership if not provided
-    let resolvedInst = institutionId ?? null
+    // NEVER trust a client-supplied institutionId without verifying active membership
+    let resolvedInst: string | null = null
+    if (institutionId) {
+      const { data: verifiedMem } = await client
+        .from('institution_memberships')
+        .select('institution_id')
+        .eq('user_id', user.id)
+        .eq('institution_id', institutionId)
+        .eq('active', true)
+        .maybeSingle()
+      resolvedInst = verifiedMem?.institution_id ?? null
+    }
     if (!resolvedInst) {
       const { data: mem } = await client
         .from('institution_memberships')
@@ -94,26 +104,29 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true })
   }
 
-  // Unauthenticated failed login or password reset logging (via admin client if configured; never exposes error)
+  // Unauthenticated failed login or password reset logging:
+  // Only attribute to the specific institution that owns the email — NEVER write into an arbitrary tenant's log.
   if (event === 'login_failed' || event === 'password_reset_request') {
     const admin = createSupabaseAdminClient()
-    if (admin) {
-      const { data: inst } = await admin
-        .from('institutions')
-        .select('id')
-        .order('created_at', { ascending: true })
+    if (admin && email) {
+      const normalizedEmail = email.trim().toLowerCase().slice(0, 120)
+      const { data: matchedProfile } = await admin
+        .from('user_profiles')
+        .select('institution_id')
+        .eq('email', normalizedEmail)
+        .not('institution_id', 'is', null)
         .limit(1)
         .maybeSingle()
-      if (inst?.id) {
+      if (matchedProfile?.institution_id) {
         await recordAuditLog(admin, {
-          institutionId: inst.id,
+          institutionId: matchedProfile.institution_id,
           actorUserId: null,
           moduleName: 'Authentication',
           actionName: event.toUpperCase(),
           resourceType: 'auth_attempt',
           resourceId: null,
           ipAddress: ip,
-          metadata: { attempted_email: email ? email.toLowerCase().slice(0, 120) : null },
+          metadata: { attempted_email: normalizedEmail },
           summary: `Unauthenticated auth event: ${event}`,
         })
       }

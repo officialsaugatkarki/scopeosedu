@@ -6,6 +6,7 @@ import { KeyRound, ShieldCheck, UserCheck, X } from 'lucide-react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 import { updateOwnProfile } from '@/app/account-actions'
 import { PrivateFileUpload } from '@/components/private-file-upload'
+import { useAutoDismiss } from '@/components/ui/toast-system'
 import type { UserProfile } from '@/lib/erp-types'
 
 export function AccountSecurityModal({
@@ -26,6 +27,8 @@ export function AccountSecurityModal({
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
+  useAutoDismiss(msg, () => setMsg(''), 'success')
+  useAutoDismiss(err, () => setErr(''), 'error')
   const [avatarFileId, setAvatarFileId] = useState(profile?.avatar_file_id ?? '')
 
   // Password change
@@ -88,7 +91,7 @@ export function AccountSecurityModal({
     setMsg('')
     try {
       const client = createSupabaseBrowserClient()
-      const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'YetaOS Authenticator' })
+      const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'ScopeOS Authenticator' })
       if (error || !data) setErr(error?.message || 'Could not start MFA enrollment.')
       else {
         setFactorId(data.id)
@@ -152,15 +155,27 @@ export function AccountSecurityModal({
           {profile?.last_login_at ? ` · Last login: ${profile.last_login_at.slice(0, 16).replace('T', ' ')}` : ''}
         </p>
 
-        <div className="library-tabs" style={{ marginBottom: 16 }}>
-          <button type="button" aria-pressed={tab === 'profile'} onClick={() => { setTab('profile'); setErr(''); setMsg('') }}>
-            <UserCheck size={13} /> Profile
+        <div className="saas-segmented-tabs" style={{ marginBottom: 16 }}>
+          <button
+            type="button"
+            className={`saas-segmented-tab ${tab === 'profile' ? 'active' : ''}`}
+            onClick={() => { setTab('profile'); setErr(''); setMsg('') }}
+          >
+            <UserCheck size={14} /> Profile
           </button>
-          <button type="button" aria-pressed={tab === 'password'} onClick={() => { setTab('password'); setErr(''); setMsg('') }}>
-            <KeyRound size={13} /> Change password
+          <button
+            type="button"
+            className={`saas-segmented-tab ${tab === 'password' ? 'active' : ''}`}
+            onClick={() => { setTab('password'); setErr(''); setMsg('') }}
+          >
+            <KeyRound size={14} /> Change password
           </button>
-          <button type="button" aria-pressed={tab === 'mfa'} onClick={() => { setTab('mfa'); setErr(''); setMsg('') }}>
-            <ShieldCheck size={13} /> Two-Factor MFA
+          <button
+            type="button"
+            className={`saas-segmented-tab ${tab === 'mfa' ? 'active' : ''}`}
+            onClick={() => { setTab('mfa'); setErr(''); setMsg('') }}
+          >
+            <ShieldCheck size={14} /> Two-Factor MFA
           </button>
         </div>
 

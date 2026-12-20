@@ -1,4 +1,4 @@
-# YetaOS — Environment Setup
+# ScopeOS — Environment Setup
 
 ## Required Environment Variables (`.env.local`)
 
@@ -13,7 +13,7 @@
 
 | Variable | Scope | Default | Description |
 | --- | --- | --- | --- |
-| `YETAOS_STORAGE_PROVIDER` | Server-only | `supabase` | `supabase`, `cloudflare_r2`, or `cloudflare_stream` |
+| `SCOPEOS_STORAGE_PROVIDER` | Server-only | `supabase` | `supabase`, `cloudflare_r2`, or `cloudflare_stream` |
 | `R2_ACCOUNT_ID` | Server-only | — | Cloudflare R2 account ID (when using R2) |
 | `R2_ACCESS_KEY_ID` | Server-only | — | Cloudflare R2 S3 access key |
 | `R2_SECRET_ACCESS_KEY` | Server-only | — | Cloudflare R2 S3 secret key |
@@ -22,9 +22,20 @@
 | `CF_STREAM_API_TOKEN` | Server-only | — | Cloudflare Stream API token |
 | `MALWARE_SCANNER_WEBHOOK_URL` | Server-only | — | Optional external AV/ClamAV HTTP webhook for uploaded file scanning |
 
+## Optional ScopeOS Live (WebRTC Video Classroom)
+
+| Variable | Scope | Default | Description |
+| --- | --- | --- | --- |
+| `LIVEKIT_URL` | Server-only | — | LiveKit server WebSocket URL (when using LiveKit) |
+| `LIVEKIT_API_KEY` | Server-only | — | LiveKit API key |
+| `LIVEKIT_API_SECRET` | Server-only | — | LiveKit API secret (never expose to client bundles) |
+| `JITSI_DOMAIN` | Server-only | — | Self-hosted or managed Jitsi domain (when using Jitsi) |
+| `JITSI_APP_ID` | Server-only | — | Jitsi JWT app identifier |
+| `JITSI_JWT_SECRET` | Server-only | — | Jitsi JWT signing secret |
+
 ## Local Development Steps
 
-1. Copy or verify `.env.local` has your Supabase URL and keys.
-2. Push or run all SQL migrations in `supabase/migrations/` against your Supabase PostgreSQL instance.
-3. Ensure the initial Super Admin or College Admin user exists in Supabase Auth and has an active row in `institution_memberships` for Hetauda City College (`institutions.slug = 'hcc'`).
-4. Run `pnpm install` and `pnpm run dev`, then visit `http://localhost:3000`.
+1. Copy `.env.example` to `.env.local` and supply your Supabase URL and keys.
+2. Push or run all SQL migrations in `supabase/migrations/` in chronological order (through `202612200004_security_hardening_guards.sql`) against your Supabase PostgreSQL instance.
+3. Ensure the initial Super Admin account exists in Supabase Auth and has an active row in `institution_memberships` with `role = 'super_admin'`.
+4. Run `npm install` (or `pnpm install`) and `npm run dev`, then visit `http://localhost:3000`.

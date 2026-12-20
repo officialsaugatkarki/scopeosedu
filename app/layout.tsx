@@ -1,33 +1,28 @@
 import type { Metadata, Viewport } from 'next'
-import { IBM_Plex_Mono, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-jakarta',
-})
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-plex-mono',
-})
+import { ToastProvider } from '@/components/ui/toast-system'
+import { CookieConsentManager } from '@/components/public/cookie-consent-banner'
 
 export const metadata: Metadata = {
-  title: 'YetaOS | Institutional Management System',
-  description: 'A refined, connected command workspace for institutional administration, academics, and operations.',
+  title: 'ScopeOS | Education Management Platform',
+  description: 'ScopeOS (https://scopeos.com.np) — a secure, connected education management platform for institutional administration, academics, and operations.',
+  metadataBase: new URL('https://scopeos.com.np'),
 }
 
 export const viewport: Viewport = {
-  themeColor: '#F4F5F7',
+  themeColor: '#F6F7FA',
   colorScheme: 'light',
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${plexMono.variable} bg-background`}>
-      <body className="font-sans antialiased">{children}</body>
+    <html lang="en" className="bg-background">
+      <body className="font-sans antialiased">
+        <ToastProvider>
+          {children}
+          <CookieConsentManager />
+        </ToastProvider>
+      </body>
     </html>
   )
 }

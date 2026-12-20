@@ -62,16 +62,16 @@ export async function POST(request: NextRequest) {
   // Role-specific upload authorization
   const roleAllowed: Record<FileEntityType, string[]> = {
     profile_avatar: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'accountant', 'hr_manager', 'admission_officer', 'staff', 'librarian', 'teacher', 'receptionist', 'parent', 'student'],
-    student_photo: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'staff'],
+    student_photo: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'admission_officer', 'staff'],
     institution_logo: ['super_admin', 'admin', 'principal'],
     assignment_ref: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'teacher'],
     submission: ['super_admin', 'admin', 'student'],
     submission_video: ['super_admin', 'admin', 'student'],
     expense_doc: ['super_admin', 'admin', 'principal', 'accountant'],
     receipt: ['super_admin', 'admin', 'principal', 'accountant'],
-    notice: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'staff'],
+    notice: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'teacher'],
     group_avatar: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'teacher'],
-    group_message: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'teacher', 'parent', 'student'],
+    group_message: ['super_admin', 'admin', 'principal', 'academic_coordinator', 'accountant', 'hr_manager', 'admission_officer', 'librarian', 'staff', 'receptionist', 'teacher', 'parent', 'student'],
   }
 
   if (!roleAllowed[entityType].includes(ctx.role)) {

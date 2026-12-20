@@ -71,6 +71,26 @@ export async function promoteOrTransferStudent(institutionId: string, form: Form
     return { error: 'Select a valid student, academic year, and progression outcome.' }
   }
 
+  if (classId && uuid.test(classId)) {
+    const { data: cls } = await ctx.client
+      .from('classes')
+      .select('id, program_id')
+      .eq('institution_id', institutionId)
+      .eq('id', classId)
+      .maybeSingle()
+    if (!cls) return { error: 'Selected class does not belong to this institution.' }
+    if (sectionId && uuid.test(sectionId)) {
+      const { data: sec } = await ctx.client
+        .from('sections')
+        .select('id')
+        .eq('institution_id', institutionId)
+        .eq('id', sectionId)
+        .eq('class_id', classId)
+        .maybeSingle()
+      if (!sec) return { error: 'Selected section does not belong to the chosen class.' }
+    }
+  }
+
   await ctx.client
     .from('student_enrollments')
     .update({
@@ -870,6 +890,40 @@ export async function recordInstitutionalExpense(institutionId: string, form: Fo
   return {}
 }
 
+export async function reverseExpense(
+  institutionId: string,
+  expenseId: string,
+  reason: string
+): Promise<{ error?: string }> {
+  const ctx = await getAuthorizedContext(institutionId, 'finance.fees.manage')
+  if (!ctx) return { error: 'Accountant or administrator access required.' }
+  if (!uuid.test(expenseId) || !reason.trim()) {
+    return { error: 'Expense ID and reversal reason are required.' }
+  }
+
+  const { data: revId, error } = await ctx.client.rpc('reverse_institutional_expense', {
+    p_institution: institutionId,
+    p_expense_id: expenseId,
+    p_reason: reason.trim().slice(0, 240),
+  })
+
+  if (error) return { error: error.message || 'Could not reverse expense.' }
+
+  await recordAuditLog(ctx.client, {
+    institutionId,
+    actorUserId: ctx.userId,
+    moduleName: 'Accounts',
+    actionName: 'EXPENSE_REVERSED',
+    resourceType: 'expense',
+    resourceId: expenseId,
+    metadata: { reversalId: revId, reason: reason.trim().slice(0, 240) },
+    summary: `Reversed institutional expense: ${reason.trim().slice(0, 120)}`,
+  })
+
+  revalidatePath('/')
+  return {}
+}
+
 export async function createChartAccount(institutionId: string, form: FormData): Promise<{ error?: string }> {
   const ctx = await getAuthorizedContext(institutionId, 'finance.fees.manage')
   if (!ctx) return { error: 'Accountant or administrator access required.' }
@@ -990,61 +1044,9 @@ export async function reverseVoucher(institutionId: string, voucherId: string): 
 // NOTICES, TRANSPORT, HOSTEL, INVENTORY & GRADING
 // ============================================================================
 
-export async function createNotice(institutionId: string, form: FormData): Promise<{ error?: string }> {
-  const ctx = await getAuthorizedContext(institutionId, 'notices.manage')
-  if (!ctx) return { error: 'Staff access required.' }
-
-  const title = cleanTextField(form, 'title', 160, true)
-  const body = cleanTextField(form, 'body', 2000, true)
-  const category = cleanTextField(form, 'category', 20, true)
-  const priority = cleanTextField(form, 'priority', 20, true)
-  const audience = cleanTextField(form, 'audience', 20, true)
-  const status = cleanTextField(form, 'status', 20, true) || 'published'
-  const targetClassId = cleanTextField(form, 'targetClassId', 36)
-  const targetSectionId = cleanTextField(form, 'targetSectionId', 36)
-  const targetGroupId = cleanTextField(form, 'targetGroupId', 36)
-  const publishAt = cleanTextField(form, 'publishAt', 30)
-  const expiresAt = cleanTextField(form, 'expiresAt', 30)
-
-  if (!title || !body || !category || !priority || !audience) {
-    return { error: 'Complete all required notice fields.' }
-  }
-
-  const { data: created, error } = await ctx.client
-    .from('notices')
-    .insert({
-      institution_id: institutionId,
-      title,
-      body,
-      category,
-      priority,
-      target_audience: audience,
-      status,
-      target_class_id: targetClassId && uuid.test(targetClassId) ? targetClassId : null,
-      target_section_id: targetSectionId && uuid.test(targetSectionId) ? targetSectionId : null,
-      target_group_id: targetGroupId && uuid.test(targetGroupId) ? targetGroupId : null,
-      publish_at: publishAt || new Date().toISOString(),
-      expires_at: expiresAt || null,
-      created_by: ctx.userId,
-    })
-    .select('id')
-    .single()
-
-  if (error || !created) return { error: 'Notice could not be saved.' }
-
-  await recordAuditLog(ctx.client, {
-    institutionId,
-    actorUserId: ctx.userId,
-    moduleName: 'Notices',
-    actionName: 'NOTICE_SAVED',
-    resourceType: 'notice',
-    resourceId: created.id,
-    metadata: { audience, priority, status },
-    summary: `Saved notice "${title}" (${status})`,
-  })
-
-  revalidatePath('/')
-  return {}
+export async function createNotice(institutionId: string, form: FormData): Promise<{ error?: string; noticeId?: string; message?: string }> {
+  const { createOrSaveNotice } = await import('@/app/notice-actions')
+  return createOrSaveNotice(institutionId, form, null)
 }
 
 export async function createTransportRoute(institutionId: string, form: FormData): Promise<{ error?: string }> {

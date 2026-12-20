@@ -246,7 +246,10 @@ export function getStorageProvider(
   supabaseClient: SupabaseClient,
   preferred?: StorageProviderKind
 ): StorageProvider {
-  const target = preferred ?? (process.env.YETAOS_STORAGE_PROVIDER as StorageProviderKind | undefined) ?? 'supabase'
+  const target =
+    preferred ??
+    ((process.env.SCOPEOS_STORAGE_PROVIDER || process.env.YETAOS_STORAGE_PROVIDER) as StorageProviderKind | undefined) ??
+    'supabase'
   if (target === 'cloudflare_r2') return new CloudflareR2Provider()
   if (target === 'cloudflare_stream') return new CloudflareStreamProvider()
   return new SupabaseStorageProvider(supabaseClient)

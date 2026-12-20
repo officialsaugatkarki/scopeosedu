@@ -30,10 +30,14 @@ export async function GET(request: NextRequest) {
     .limit(limit + 1)
 
   if (before) {
+    if (Number.isNaN(Date.parse(before))) {
+      return NextResponse.json({ error: 'Invalid cursor timestamp' }, { status: 400 })
+    }
     query = query.lt('created_at', before)
   }
   if (search) {
-    query = query.ilike('body', `%${search}%`)
+    const escapedSearch = search.replace(/[%_]/g, '\\$&')
+    query = query.ilike('body', `%${escapedSearch}%`)
   }
 
   const { data, error } = await query
@@ -45,8 +49,25 @@ export async function GET(request: NextRequest) {
   const hasMore = rows.length > limit
   const page = rows.slice(0, limit).reverse()
 
+  const msgIds = page.map(m => m.id)
+  const readMap = new Map<string, number>()
+  if (msgIds.length > 0) {
+    const { data: reads } = await ctx.client
+      .from('message_reads')
+      .select('message_id, user_id')
+      .eq('institution_id', institutionId)
+      .in('message_id', msgIds)
+      .neq('user_id', ctx.userId)
+    for (const r of reads ?? []) {
+      readMap.set(r.message_id, (readMap.get(r.message_id) ?? 0) + 1)
+    }
+  }
+
   return NextResponse.json({
-    messages: page,
+    messages: page.map(m => ({
+      ...m,
+      read_by_others: readMap.get(m.id) ?? 0,
+    })),
     hasMore,
     nextCursor: hasMore ? page[0]?.created_at ?? null : null,
   })

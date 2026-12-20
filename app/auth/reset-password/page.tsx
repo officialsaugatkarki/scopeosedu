@@ -51,17 +51,17 @@ export default function ResetPasswordPage() {
         <div className="login-mark">
           <GraduationCap size={22} />
         </div>
-        <p className="eyebrow">YETAOS · HETAUDA CITY COLLEGE</p>
+        <p className="eyebrow">SCOPEOS · ACCOUNT RECOVERY</p>
         <h2>{done ? 'Password updated' : 'Set a new password'}</h2>
         <p className="login-copy">
           {done
             ? 'Your institutional account password has been updated securely.'
-            : 'Choose a strong password of at least 8 characters for your YetaOS account.'}
+            : 'Choose a strong password of at least 8 characters for your ScopeOS account.'}
         </p>
 
         {done ? (
           <button type="button" className="primary-button login-button" onClick={() => router.push('/')}>
-            Return to YetaOS <ArrowRight size={15} />
+            Return to ScopeOS <ArrowRight size={15} />
           </button>
         ) : (
           <form onSubmit={submit} className="login-form">

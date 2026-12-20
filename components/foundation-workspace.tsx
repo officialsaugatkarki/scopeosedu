@@ -32,7 +32,32 @@ import {
   type FoundationRecordKind,
 } from '@/app/foundation-actions'
 import { isAdminLikeRole } from '@/lib/rbac-shared'
-import type { AuditLogEntry } from '@/lib/erp-types'
+import type {
+  AuditLogEntry,
+  DepartmentRecord,
+  GuardianVerificationLog,
+  StaffDepartmentAssignment,
+} from '@/lib/erp-types'
+import type {
+  AttendanceConfig,
+  CommunicationConfig,
+  ExamConfig,
+  GroupConfig,
+  NoticeConfig,
+} from '@/lib/institutional-policy'
+import {
+  DepartmentsConfigPanel,
+  EnhancedTeacherAssignmentsPanel,
+  GuardianManagementPanel,
+  PoliciesConfigPanel,
+} from '@/components/institutional-config-panels'
+import {
+  CustomRolesAndAccountsPanel,
+  type CustomRoleRow,
+  type StaffInvitationRow,
+} from '@/components/custom-roles-panel'
+import { PageHeader, PastelBadge } from '@/components/ui/workspace-primitives'
+import { useAutoDismiss, useToast } from '@/components/ui/toast-system'
 import type { StaffMember } from '@/components/staff-workspace'
 
 export type Settings = {
@@ -43,6 +68,11 @@ export type Settings = {
   website: string | null
   timezone: string
   currency_code: string
+  communication_config?: Partial<CommunicationConfig> | null
+  notice_config?: Partial<NoticeConfig> | null
+  attendance_config?: Partial<AttendanceConfig> | null
+  exam_config?: Partial<ExamConfig> | null
+  group_config?: Partial<GroupConfig> | null
 }
 export type AcademicYear = {
   id: string
@@ -122,6 +152,15 @@ export type GuardianLink = {
   relationship: string
   is_primary: boolean
   verified_at: string | null
+  revoked_at?: string | null
+  revoke_reason?: string | null
+  access_scope?: {
+    academics?: boolean
+    attendance?: boolean
+    fees?: boolean
+    messages?: boolean
+    notices?: boolean
+  } | null
 }
 export type Assignment = {
   id: string
@@ -130,6 +169,10 @@ export type Assignment = {
   academic_year_id: string
   section_id: string | null
   subject_id?: string
+  is_class_teacher?: boolean | null
+  effective_from?: string | null
+  effective_to?: string | null
+  active?: boolean | null
 }
 export type Membership = { id: string; user_id: string; role: string; active: boolean }
 
@@ -149,17 +192,29 @@ export type FoundationData = {
   guardianLinks: GuardianLink[]
   classAssignments: Assignment[]
   subjectAssignments: Assignment[]
-  staff: (StaffMember & { user_id?: string | null })[]
+  staff: (StaffMember & { user_id?: string | null; share_contact_phone?: boolean | null; availability_status?: string | null })[]
   memberships: Membership[]
   auditLogs?: AuditLogEntry[]
+  departments?: DepartmentRecord[]
+  staffDepartments?: StaffDepartmentAssignment[]
+  guardianVerificationLogs?: GuardianVerificationLog[]
+  communicationConfig?: Partial<CommunicationConfig> | null
+  noticeConfig?: Partial<NoticeConfig> | null
+  attendanceConfig?: Partial<AttendanceConfig> | null
+  examConfig?: Partial<ExamConfig> | null
+  groupConfig?: Partial<GroupConfig> | null
+  customRoles?: CustomRoleRow[]
+  staffInvitations?: StaffInvitationRow[]
   loadError: boolean
 }
 
 const tabs = [
   { id: 'institution', label: 'Institution', icon: Building2 },
   { id: 'academics', label: 'Academics', icon: GraduationCap },
-  { id: 'teaching', label: 'Teaching assignments', icon: BookOpenCheck },
-  { id: 'students', label: 'Student profiles', icon: UsersRound },
+  { id: 'teaching', label: 'Teacher assignments', icon: BookOpenCheck },
+  { id: 'departments', label: 'Departments & staff', icon: Users },
+  { id: 'students', label: 'Students & guardians', icon: UsersRound },
+  { id: 'policies', label: 'Permissions & policies', icon: ShieldCheck },
   { id: 'accounts', label: 'Accounts & roles', icon: ShieldCheck },
   { id: 'audit', label: 'Audit logs', icon: Layers3 },
 ] as const
@@ -170,6 +225,9 @@ export function FoundationWorkspace(props: FoundationData) {
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('institution')
   const [notice, setNotice] = useState('')
+  const [noticeTone, setNoticeTone] = useState<'success' | 'error'>('success')
+  const { showToast } = useToast()
+  useAutoDismiss(notice, () => setNotice(''), noticeTone)
   const [busy, setBusy] = useState(false)
   const [selectedStudent, setSelectedStudent] = useState(props.students[0]?.id ?? '')
   const [selectedGuardian, setSelectedGuardian] = useState(props.students[0]?.id ?? '')
@@ -186,12 +244,19 @@ export function FoundationWorkspace(props: FoundationData) {
     setNotice('')
     try {
       const result = await work(data)
-      if (result.error) setNotice(result.error)
-      else {
-        setNotice(result.message ?? 'Changes saved.')
+      if (result.error) {
+        setNoticeTone('error')
+        setNotice(result.error)
+        showToast(result.error, 'error')
+      } else {
+        setNoticeTone('success')
+        const okMsg = result.message ?? 'Changes saved.'
+        setNotice(okMsg)
+        showToast(okMsg, 'success')
         router.refresh()
       }
     } catch {
+      setNoticeTone('error')
       setNotice('The request could not be completed. Please try again.')
     } finally {
       setBusy(false)
@@ -213,13 +278,40 @@ export function FoundationWorkspace(props: FoundationData) {
     setNotice('')
     try {
       const result = await saveAcademicYear(props.institutionId, year.id, data)
-      if (result.error) setNotice(result.error)
-      else {
+      if (result.error) {
+        setNoticeTone('error')
+        setNotice(result.error)
+      } else {
+        setNoticeTone('success')
         setNotice(`${year.name} is now the current academic year.`)
         router.refresh()
       }
     } catch {
+      setNoticeTone('error')
       setNotice('The academic year could not be activated.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function archiveYear(year: AcademicYear) {
+    if (busy || year.archived_at) return
+    if (!window.confirm(`Archive academic year "${year.name}"? Linked historical records will be preserved.`)) return
+    setBusy(true)
+    setNotice('')
+    try {
+      const result = await archiveAcademicYear(props.institutionId, year.id)
+      if (result.error) {
+        setNoticeTone('error')
+        setNotice(result.error)
+      } else {
+        setNoticeTone('success')
+        setNotice(`${year.name} has been archived.`)
+        router.refresh()
+      }
+    } catch {
+      setNoticeTone('error')
+      setNotice('The academic year could not be archived.')
     } finally {
       setBusy(false)
     }
@@ -238,13 +330,17 @@ export function FoundationWorkspace(props: FoundationData) {
     setNotice('')
     try {
       const result = await archiveStudent(props.institutionId, currentStudent.id)
-      if (result.error) setNotice(result.error)
-      else {
+      if (result.error) {
+        setNoticeTone('error')
+        setNotice(result.error)
+      } else {
+        setNoticeTone('success')
         setNotice('Student archived. Historical records were retained.')
         setSelectedStudent(props.students.find(student => student.id !== currentStudent.id)?.id ?? '')
         router.refresh()
       }
     } catch {
+      setNoticeTone('error')
       setNotice('Student could not be archived. Please try again.')
     } finally {
       setBusy(false)
@@ -262,24 +358,25 @@ export function FoundationWorkspace(props: FoundationData) {
     person => person.employee_type === 'teacher' && person.employment_status === 'active'
   )
 
+  const folderMeta: Record<Tab, { meta: string }> = {
+    institution: { meta: `${props.years.length} academic years · Regional defaults` },
+    academics: { meta: `${props.programs.length} programs · ${props.classes.length} classes · ${props.subjects.length} subjects` },
+    teaching: { meta: `${teacherOptions.length} active faculty · ${props.classAssignments.length + props.subjectAssignments.length} assignments` },
+    departments: { meta: `${props.departments?.length ?? 0} departments · Directory routing` },
+    students: { meta: `${props.students.length} students · ${props.guardians.length} guardians` },
+    policies: { meta: 'Comm rules · Notices · Attendance · Exams' },
+    accounts: { meta: `${props.memberships.length} accounts · Access control` },
+    audit: { meta: `${props.auditLogs?.length ?? 0} immutable audit entries` },
+  }
+
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Academics</span>
-            <span>/</span>
-            <span>Institution setup</span>
-          </div>
-          <div className="title-line">
-            <h1>Institution foundation</h1>
-            <span className="live-badge">
-              <span /> CONFIGURATION
-            </span>
-          </div>
-          <p>Configure your institution profile, academic structure, faculty links, and user access.</p>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumbs={['Setup', 'Institution Foundation']}
+        title="Institution Foundation"
+        subtitle="Configure your institution profile, academic structure, faculty links, student cohorts, and user access."
+        badge={<PastelBadge tone="blue">Configuration</PastelBadge>}
+      />
 
       {!isAdmin ? (
         <section className="module-empty panel">
@@ -294,37 +391,47 @@ export function FoundationWorkspace(props: FoundationData) {
           Foundation records could not be loaded. Refresh to retry.
         </section>
       ) : (
-        <>
-          <div className="foundation-tabs" role="tablist" aria-label="Institution foundation sections">
-            {tabs.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                className={tab === id ? 'foundation-tab selected' : 'foundation-tab'}
-                onClick={() => {
-                  setTab(id)
-                  setNotice('')
-                }}
-              >
-                <Icon size={15} />
-                {label}
-              </button>
-            ))}
-          </div>
+        <div className="split-workbench">
+          {/* Left Vertical Settings Navigation Console */}
+          <aside className="bg-white border border-[#E6EBF2] rounded-2xl p-3 flex flex-col gap-1.5">
+            <div className="px-2 py-2 border-b border-slate-100 mb-1">
+              <strong className="block text-[13.5px] font-bold text-slate-900">Configuration Sections</strong>
+              <small className="block text-[11px] text-slate-500">{props.institutionName} workspace</small>
+            </div>
+            {tabs.map(({ id, label, icon: Icon }) => {
+              const active = tab === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setTab(id)
+                    setNotice('')
+                  }}
+                  className={`w-full px-3 py-2.5 rounded-xl flex items-start gap-2.5 text-left transition-colors ${
+                    active ? 'bg-[#101F38] text-white' : 'hover:bg-slate-50 text-slate-800'
+                  }`}
+                >
+                  <Icon size={16} className="mt-0.5 shrink-0" />
+                  <span className="min-w-0">
+                    <strong className="block text-[13px] font-semibold">{label}</strong>
+                    <small className={`block text-[11px] leading-snug ${active ? 'text-slate-300' : 'text-slate-500'}`}>
+                      {folderMeta[id].meta}
+                    </small>
+                  </span>
+                </button>
+              )
+            })}
+          </aside>
 
-          {notice && (
+          {/* Right Open Configuration Canvas */}
+          <div className="min-w-0 flex flex-col gap-4">
+            {notice && (
             <p
-              className={
-                notice === 'Changes saved.' ||
-                notice.startsWith('Invitation sent') ||
-                notice.startsWith('Student archived.') ||
-                notice.endsWith('current academic year.')
-                  ? 'admission-message'
-                  : 'form-error'
-              }
-              role="status"
+              className={noticeTone === 'success' ? 'admission-message' : 'form-error'}
+              role={noticeTone === 'error' ? 'alert' : 'status'}
             >
               {notice}
             </p>
@@ -341,6 +448,7 @@ export function FoundationWorkspace(props: FoundationData) {
                   <Building2 size={18} />
                 </div>
                 <form
+                  key={`${props.settings?.legal_name ?? props.institutionName}-${props.settings?.website ?? ''}-${props.settings?.email ?? ''}-${props.settings?.currency_code ?? 'NPR'}-${props.settings?.timezone ?? 'Asia/Kathmandu'}`}
                   className="admission-form"
                   onSubmit={event => submit(event, data => saveInstitutionSettings(props.institutionId, data))}
                 >
@@ -466,7 +574,7 @@ export function FoundationWorkspace(props: FoundationData) {
                               style={{ padding: '4px 10px', fontSize: 11 }}
                               type="button"
                               disabled={busy}
-                              onClick={() => archiveAcademicYear(props.institutionId, year.id).then(() => router.refresh())}
+                              onClick={() => archiveYear(year)}
                             >
                               Archive
                             </button>
@@ -859,203 +967,52 @@ export function FoundationWorkspace(props: FoundationData) {
                 )}
               </section>
 
-              <section className="panel foundation-panel">
-                <div className="panel-heading">
-                  <div>
-                    <h2>Teacher class assignments</h2>
-                    <p>Assign active teacher accounts to institution classes and sections.</p>
-                  </div>
-                  <Users size={18} />
-                </div>
-                {teacherOptions.length === 0 || props.classes.length === 0 || props.years.length === 0 ? (
-                  <p className="foundation-empty">
-                    Add active teachers, classes and an academic year first.
-                  </p>
-                ) : (
-                  <form
-                    className="foundation-inline-form"
-                    onSubmit={event => recordForm(event, 'teacher_class')}
-                  >
-                    <label>
-                      Teacher
-                      <select name="teacherId" required defaultValue="">
-                        <option value="" disabled>
-                          Select teacher
-                        </option>
-                        {teacherOptions.map(person => (
-                          <option key={person.id} value={person.id}>
-                            {person.full_name} · {person.employee_number}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Class
-                      <select name="classId" required defaultValue="">
-                        <option value="" disabled>
-                          Select class
-                        </option>
-                        {props.classes.map(item => (
-                          <option key={item.id} value={item.id}>
-                            {classLabel(item)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Academic year
-                      <select name="academicYearId" required defaultValue="">
-                        <option value="" disabled>
-                          Select year
-                        </option>
-                        {props.years.map(item => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Section
-                      <select name="sectionId" defaultValue="">
-                        <option value="">All sections</option>
-                        {props.sections.map(item => (
-                          <option key={item.id} value={item.id}>
-                            {props.classes.find(c => c.id === item.class_id)?.name} · {item.code}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button className="primary-button" type="submit" disabled={busy}>
-                      <Plus size={15} />
-                      Assign class
-                    </button>
-                  </form>
-                )}
-                <div className="foundation-list">
-                  {props.classAssignments.map(item => (
-                    <div className="foundation-row" key={item.id}>
-                      <span>
-                        <strong>
-                          {props.staff.find(person => person.id === item.teacher_id)?.full_name ?? 'Teacher'}
-                        </strong>
-                        <small>
-                          {props.classes.find(c => c.id === item.class_id)?.name ?? 'Class'} ·{' '}
-                          {yearLabel(item.academic_year_id)}
-                        </small>
-                      </span>
-                      <span className="foundation-status">
-                        {props.sections.find(section => section.id === item.section_id)?.code ?? 'All sections'}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              <section className="panel foundation-panel">
-                <div className="panel-heading">
-                  <div>
-                    <h2>Teacher subject assignments</h2>
-                    <p>Bind each subject to the class, year and responsible teacher.</p>
-                  </div>
-                  <BookOpenCheck size={18} />
-                </div>
-                {teacherOptions.length === 0 || props.classes.length === 0 || props.subjects.length === 0 ? (
-                  <p className="foundation-empty">
-                    Add active teachers, classes and subjects first.
-                  </p>
-                ) : (
-                  <form
-                    className="foundation-inline-form"
-                    onSubmit={event => recordForm(event, 'teacher_subject')}
-                  >
-                    <label>
-                      Teacher
-                      <select name="teacherId" required defaultValue="">
-                        <option value="" disabled>
-                          Select teacher
-                        </option>
-                        {teacherOptions.map(person => (
-                          <option key={person.id} value={person.id}>
-                            {person.full_name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Subject
-                      <select name="subjectId" required defaultValue="">
-                        <option value="" disabled>
-                          Select subject
-                        </option>
-                        {props.subjects.map(item => (
-                          <option key={item.id} value={item.id}>
-                            {item.code} · {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Class
-                      <select name="classId" required defaultValue="">
-                        <option value="" disabled>
-                          Select class
-                        </option>
-                        {props.classes.map(item => (
-                          <option key={item.id} value={item.id}>
-                            {classLabel(item)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Academic year
-                      <select name="academicYearId" required defaultValue="">
-                        <option value="" disabled>
-                          Select year
-                        </option>
-                        {props.years.map(item => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Section
-                      <select name="sectionId" defaultValue="">
-                        <option value="">All sections</option>
-                        {props.sections.map(item => (
-                          <option key={item.id} value={item.id}>
-                            {item.code}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button className="primary-button" type="submit" disabled={busy}>
-                      <Plus size={15} />
-                      Assign subject
-                    </button>
-                  </form>
-                )}
-                <div className="foundation-list">
-                  {props.subjectAssignments.map(item => (
-                    <div className="foundation-row" key={item.id}>
-                      <span>
-                        <strong>
-                          {props.staff.find(person => person.id === item.teacher_id)?.full_name ?? 'Teacher'}
-                        </strong>
-                        <small>
-                          {props.subjects.find(subject => subject.id === item.subject_id)?.name ?? 'Subject'} ·{' '}
-                          {props.classes.find(c => c.id === item.class_id)?.name ?? 'Class'}
-                        </small>
-                      </span>
-                      <span className="foundation-status">{yearLabel(item.academic_year_id)}</span>
-                    </div>
-                  ))}
-                </div>
-              </section>
+              <EnhancedTeacherAssignmentsPanel
+                institutionId={props.institutionId}
+                staff={props.staff}
+                years={props.years}
+                programs={props.programs}
+                semesters={props.semesters}
+                classes={props.classes}
+                sections={props.sections}
+                subjects={props.subjects}
+                departments={props.departments ?? []}
+                classAssignments={props.classAssignments}
+                subjectAssignments={props.subjectAssignments}
+                onNotify={(m, t) => {
+                  setNoticeTone(t)
+                  setNotice(m)
+                }}
+              />
             </div>
+          )}
+
+          {tab === 'departments' && (
+            <DepartmentsConfigPanel
+              institutionId={props.institutionId}
+              departments={props.departments ?? []}
+              staffDepartments={props.staffDepartments ?? []}
+              staff={props.staff}
+              onNotify={(m, t) => {
+                setNoticeTone(t)
+                setNotice(m)
+              }}
+            />
+          )}
+
+          {tab === 'policies' && (
+            <PoliciesConfigPanel
+              institutionId={props.institutionId}
+              initialCommConfig={props.communicationConfig}
+              initialNoticeConfig={props.noticeConfig}
+              initialAttendanceConfig={props.attendanceConfig}
+              initialExamConfig={props.examConfig}
+              initialGroupConfig={props.groupConfig}
+              onNotify={(m, t) => {
+                setNoticeTone(t)
+                setNotice(m)
+              }}
+            />
           )}
 
           {tab === 'students' && (
@@ -1174,7 +1131,7 @@ export function FoundationWorkspace(props: FoundationData) {
                             Section
                             <select name="sectionId" defaultValue={currentStudent.section_id ?? ''}>
                               <option value="">Not assigned</option>
-                              {sectionOptions().map(item => (
+                              {sectionOptions(currentStudent.class_id ?? undefined).map(item => (
                                 <option key={item.id} value={item.id}>
                                   {item.code}
                                 </option>
@@ -1310,38 +1267,34 @@ export function FoundationWorkspace(props: FoundationData) {
                     </form>
                   )}
 
-                {props.guardians.length > 0 && (
-                  <div className="foundation-list">
-                    {props.guardians.map(guardian => (
-                      <div className="foundation-row" key={guardian.id}>
-                        <span>
-                          <strong>{guardian.full_name}</strong>
-                          <small>
-                            {guardian.relationship ?? 'Guardian'} ·{' '}
-                            {guardian.email ?? guardian.phone ?? 'No contact details'} ·{' '}
-                            {props.guardianLinks
-                              .filter(link => link.guardian_id === guardian.id)
-                              .map(
-                                link =>
-                                  props.students.find(student => student.id === link.student_id)?.full_name ??
-                                  'Student'
-                              )
-                              .join(', ') || 'No linked students'}
-                          </small>
-                        </span>
-                        <span className="foundation-status">
-                          {guardian.verified_at ? 'Verified' : 'Unverified'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <GuardianManagementPanel
+                  institutionId={props.institutionId}
+                  students={props.students}
+                  guardians={props.guardians}
+                  guardianLinks={props.guardianLinks}
+                  logs={props.guardianVerificationLogs ?? []}
+                  onNotify={(m, t) => {
+                    setNoticeTone(t)
+                    setNotice(m)
+                  }}
+                />
               </section>
             </div>
           )}
 
           {tab === 'accounts' && (
             <div className="foundation-content">
+              <CustomRolesAndAccountsPanel
+                institutionId={props.institutionId}
+                customRoles={props.customRoles}
+                invitations={props.staffInvitations}
+                departments={props.departments}
+                memberships={props.memberships}
+                onNotify={(m, t) => {
+                  setNoticeTone(t)
+                  setNotice(m)
+                }}
+              />
               <section className="panel foundation-panel">
                 <div className="panel-heading">
                   <div>
@@ -1471,7 +1424,19 @@ export function FoundationWorkspace(props: FoundationData) {
                           className="outline-button"
                           style={{ padding: '4px 10px', fontSize: 11 }}
                           disabled={busy}
-                          onClick={() => setAccountActivation(props.institutionId, item.user_id, !item.active).then(() => router.refresh())}
+                          onClick={async () => {
+                            setBusy(true)
+                            const res = await setAccountActivation(props.institutionId, item.user_id, !item.active)
+                            setBusy(false)
+                            if (res.error) {
+                              setNoticeTone('error')
+                              setNotice(res.error)
+                            } else {
+                              setNoticeTone('success')
+                              setNotice(`Account ${item.active ? 'deactivated' : 'activated'}.`)
+                              router.refresh()
+                            }
+                          }}
                         >
                           {item.active ? 'Deactivate' : 'Activate'}
                         </button>
@@ -1533,7 +1498,8 @@ export function FoundationWorkspace(props: FoundationData) {
               </section>
             </div>
           )}
-        </>
+          </div>
+        </div>
       )}
 
       <div className="panel-footer foundation-footnote">

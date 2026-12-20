@@ -43,7 +43,8 @@ export async function GET(
 
   const isPrivileged = mem && ['super_admin', 'admin', 'principal', 'academic_coordinator', 'teacher'].includes(mem.role)
 
-  const [{ data: settings }, { data: scales }, { data: marks }] = await Promise.all([
+  const [{ data: inst }, { data: settings }, { data: scales }, { data: marks }] = await Promise.all([
+    client.from('institutions').select('name').eq('id', student.institution_id).maybeSingle(),
     client.from('institution_settings').select('legal_name, address, phone').eq('institution_id', student.institution_id).maybeSingle(),
     client.from('grading_scales').select('*').eq('institution_id', student.institution_id),
     client
@@ -110,10 +111,12 @@ export async function GET(
     })
   }
 
+  const institutionName = settings?.legal_name || inst?.name || 'Institution'
   const pdf = buildInstitutionalPdf({
-    title: `${settings?.legal_name || 'Hetauda City College'} — Academic Marksheet`,
-    subtitle: `${settings?.address || 'Hetauda, Nepal'} · ${settings?.phone || ''}`,
+    title: `${institutionName} — Academic Marksheet`,
+    subtitle: `${settings?.address || ''} ${settings?.phone ? `· ${settings.phone}` : ''}`.trim() || 'Official Academic Transcript',
     lines,
+    footer: `${institutionName} · Powered by ScopeOS (https://scopeos.com.np) · Asia/Kathmandu`,
   })
 
   return new NextResponse(Buffer.from(pdf), {

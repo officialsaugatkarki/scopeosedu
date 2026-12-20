@@ -24,10 +24,18 @@ test('RBAC: super_admin and admin privileges', () => {
   assert.equal(isAdminLikeRole('principal'), true)
   assert.equal(isAdminLikeRole('teacher'), false)
 
+  assert.equal(hasPermission('super_admin', 'platform.institutions.manage'), true)
+  assert.equal(hasPermission('super_admin', 'platform.monitoring.view'), true)
+  assert.equal(hasPermission('super_admin', 'platform.settings.manage'), true)
   assert.equal(hasPermission('super_admin', 'system.health.view'), true)
   assert.equal(hasPermission('super_admin', 'audit.view'), true)
   assert.equal(hasPermission('super_admin', 'roles.manage'), true)
   assert.equal(hasPermission('admin', 'users.manage'), true)
+  assert.equal(hasPermission('admin', 'platform.institutions.manage'), false)
+  assert.equal(hasPermission('principal', 'reports.institutional'), true)
+  assert.equal(hasPermission('principal', 'finance.payments.record'), false)
+  assert.equal(hasPermission('principal', 'payroll.manage'), false)
+  assert.equal(hasPermission('principal', 'platform.institutions.manage'), false)
 })
 
 test('RBAC: accounts administrator isolation from academic & private student comms', () => {

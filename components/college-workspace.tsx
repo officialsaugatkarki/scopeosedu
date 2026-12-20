@@ -7,10 +7,7 @@ import { AdmissionsRegister, type Admission } from '@/components/admissions-regi
 import { LibraryWorkspace, StudentsWorkspace, type Student, type Book, type Copy, type Loan } from '@/components/library-workspace'
 import { AttendanceWorkspace, FeesWorkspace, type Attendance, type FeeCharge, type FeePayment } from '@/components/attendance-fees'
 import {
-  LeftInstitutionalColumn,
-  CollectionOverview,
-  DashboardMetrics,
-  CohortScorePanel,
+  ExecutiveDashboardCanvas,
 } from '@/components/dashboard-overview'
 import { StaffWorkspace, type StaffMember } from '@/components/staff-workspace'
 import { ExaminationsWorkspace, type Examination, type ExaminationMark } from '@/components/examinations-workspace'
@@ -23,12 +20,27 @@ import { MessagingWorkspace } from '@/components/messaging-workspace'
 import { AccountSecurityModal } from '@/components/account-security-modal'
 import {
   AccountsDashboard,
+  AdmissionsDashboard,
+  HrDashboard,
   LibrarianDashboard,
   ParentDashboard,
+  PrincipalDashboard,
   StudentDashboard,
   SuperAdminSystemStrip,
   TeacherDashboard,
 } from '@/components/role-dashboards'
+import { SuperAdminConsole, type SuperAdminSection } from '@/components/super-admin-console'
+import {
+  LiveClassroomWorkspace,
+  type LiveClassRecord,
+  type LiveMessageRow,
+  type LiveParticipantRow,
+} from '@/components/live-classroom-workspace'
+import type {
+  PlatformCommercialBundle,
+  PlatformSettingsRecord,
+  SuperAdminOverviewData,
+} from '@/app/platform-actions'
 import { markNotificationRead } from '@/app/account-actions'
 import { getRoleLabel, hasPermission, isAdminLikeRole, type Permission } from '@/lib/rbac-shared'
 import type { ErpBundle, UserProfile } from '@/lib/erp-types'
@@ -57,14 +69,15 @@ import {
   LogOut,
   Menu,
   MessageSquare,
-  Pin,
-  PinOff,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Settings,
   ShieldCheck,
   UserCheck,
   Users,
   UsersRound,
+  Video,
   WalletCards,
   X,
 } from 'lucide-react'
@@ -74,6 +87,8 @@ type SectionDef = {
   icon: typeof Activity
   group?: string
   domain: 'Overview' | 'Academics' | 'Operations'
+  target?: string
+  superAdminSection?: SuperAdminSection
   permission?: Permission | 'student_or_parent' | 'messaging'
 }
 
@@ -85,6 +100,7 @@ const sections: SectionDef[] = [
   { label: 'Attendance', icon: ClipboardCheck, domain: 'Academics', permission: 'attendance.read' },
   { label: 'Exams', icon: FileText, domain: 'Academics', permission: 'exams.read' },
   { label: 'Assignments', icon: ClipboardCheck, domain: 'Academics', permission: 'assignments.read' },
+  { label: 'Live Classes', icon: Video, domain: 'Academics', permission: 'timetable.read' },
   { label: 'Schedule', icon: CalendarDays, domain: 'Academics', permission: 'timetable.read' },
   { label: 'Teachers & Staff', icon: Users, domain: 'Academics', permission: 'teachers.read' },
   { label: 'Messages', icon: MessageSquare, group: 'OPERATIONS', domain: 'Operations', permission: 'messaging' },
@@ -99,16 +115,112 @@ const sections: SectionDef[] = [
   { label: 'Reports', icon: FileBarChart, domain: 'Operations', permission: 'reports.institutional' },
 ]
 
+// Purpose-built, role-specific sidebar information architecture for all 10 ScopeOS roles
+const ROLE_SIDEBAR_ITEMS: Record<string, SectionDef[]> = {
+  super_admin: [
+    { label: 'Overview', icon: Activity, group: 'PLATFORM', domain: 'Overview', superAdminSection: 'overview' },
+    { label: 'Institutions', icon: Layers, domain: 'Overview', superAdminSection: 'institutions' },
+    { label: 'Institution Provisioning', icon: Settings, domain: 'Overview', superAdminSection: 'provisioning' },
+    { label: 'Administrators', icon: Users, domain: 'Overview', superAdminSection: 'administrators' },
+    { label: 'Subscriptions & Plans', icon: ClipboardList, group: 'COMMERCIAL', domain: 'Operations', superAdminSection: 'plans' },
+    { label: 'Billing & Revenue', icon: WalletCards, domain: 'Operations', superAdminSection: 'billing' },
+    { label: 'Platform Messages', icon: MessageSquare, domain: 'Operations', superAdminSection: 'broadcasts' },
+    { label: 'Platform Health', icon: Activity, group: 'MONITORING', domain: 'Operations', superAdminSection: 'monitoring' },
+    { label: 'Security Events', icon: ShieldCheck, group: 'SECURITY', domain: 'Operations', superAdminSection: 'security' },
+    { label: 'Platform Settings', icon: Settings, group: 'CONFIGURATION', domain: 'Operations', superAdminSection: 'settings' },
+    { label: 'Reports', icon: FileBarChart, domain: 'Operations', target: 'Reports' },
+  ],
+  principal: [
+    { label: 'Overview', icon: Activity, group: 'WORKSPACE', domain: 'Overview' },
+    { label: 'Institutional Reports', icon: FileBarChart, domain: 'Operations', target: 'Reports' },
+    { label: 'Students', icon: UsersRound, group: 'INSTITUTION', domain: 'Academics', target: 'Students' },
+    { label: 'Teachers & Staff', icon: Users, domain: 'Academics', target: 'Teachers & Staff' },
+    { label: 'Schedule', icon: CalendarDays, domain: 'Academics', target: 'Schedule' },
+    { label: 'Admissions', icon: ClipboardList, group: 'OPERATIONS', domain: 'Academics', target: 'Admissions' },
+    { label: 'Attendance', icon: ClipboardCheck, domain: 'Academics', target: 'Attendance' },
+    { label: 'Examinations', icon: FileText, domain: 'Academics', target: 'Exams' },
+    { label: 'Financial Overview', icon: WalletCards, group: 'FINANCE', domain: 'Operations', target: 'Fees & Payments' },
+    { label: 'Financial Reports', icon: ChartNoAxesCombined, domain: 'Operations', target: 'Reports' },
+    { label: 'Notices', icon: Bell, group: 'COMMUNICATION', domain: 'Operations', target: 'Notices' },
+    { label: 'Messages', icon: MessageSquare, domain: 'Operations', target: 'Messages' },
+  ],
+  accountant: [
+    { label: 'Overview', icon: Activity, group: 'FINANCE', domain: 'Overview' },
+    { label: 'Fees & Payments', icon: WalletCards, domain: 'Operations', target: 'Fees & Payments' },
+    { label: 'Students', icon: UsersRound, domain: 'Academics', target: 'Students' },
+    { label: 'Accounting', icon: ChartNoAxesCombined, group: 'ACCOUNTING', domain: 'Operations', target: 'Accounting' },
+    { label: 'Reports', icon: FileBarChart, domain: 'Operations', target: 'Reports' },
+    { label: 'Payroll', icon: Banknote, group: 'PAYROLL', domain: 'Operations', target: 'Payroll' },
+    { label: 'Messages', icon: MessageSquare, group: 'COMMUNICATION', domain: 'Operations', target: 'Messages' },
+    { label: 'Notices', icon: Bell, domain: 'Operations', target: 'Notices' },
+  ],
+  hr_manager: [
+    { label: 'Overview', icon: Activity, group: 'WORKSPACE', domain: 'Overview' },
+    { label: 'Teachers & Staff', icon: Users, group: 'EMPLOYEES', domain: 'Academics', target: 'Teachers & Staff' },
+    { label: 'Payroll', icon: Banknote, group: 'PAYROLL', domain: 'Operations', target: 'Payroll' },
+    { label: 'Reports', icon: FileBarChart, group: 'REPORTS', domain: 'Operations', target: 'Reports' },
+    { label: 'Messages', icon: MessageSquare, group: 'COMMUNICATION', domain: 'Operations', target: 'Messages' },
+    { label: 'Notices', icon: Bell, domain: 'Operations', target: 'Notices' },
+  ],
+  admission_officer: [
+    { label: 'Overview', icon: Activity, group: 'ADMISSIONS', domain: 'Overview' },
+    { label: 'Admissions', icon: ClipboardList, domain: 'Academics', target: 'Admissions' },
+    { label: 'Students', icon: UsersRound, group: 'ENROLLMENT', domain: 'Academics', target: 'Students' },
+    { label: 'Reports', icon: FileBarChart, group: 'REPORTS', domain: 'Operations', target: 'Reports' },
+    { label: 'Messages', icon: MessageSquare, group: 'COMMUNICATION', domain: 'Operations', target: 'Messages' },
+    { label: 'Notices', icon: Bell, domain: 'Operations', target: 'Notices' },
+  ],
+  teacher: [
+    { label: 'Overview', icon: Activity, group: 'WORKSPACE', domain: 'Overview' },
+    { label: 'Schedule', icon: CalendarDays, domain: 'Academics', target: 'Schedule' },
+    { label: 'Students', icon: UsersRound, group: 'TEACHING', domain: 'Academics', target: 'Students' },
+    { label: 'Attendance', icon: ClipboardCheck, domain: 'Academics', target: 'Attendance' },
+    { label: 'Assignments', icon: ClipboardCheck, domain: 'Academics', target: 'Assignments' },
+    { label: 'Live Classes', icon: Video, domain: 'Academics', target: 'Live Classes' },
+    { label: 'Exams', icon: FileText, group: 'ACADEMICS', domain: 'Academics', target: 'Exams' },
+    { label: 'Messages', icon: MessageSquare, group: 'COMMUNICATION', domain: 'Operations', target: 'Messages' },
+    { label: 'Notices', icon: Bell, domain: 'Operations', target: 'Notices' },
+  ],
+  student: [
+    { label: 'Overview', icon: Activity, group: 'WORKSPACE', domain: 'Overview' },
+    { label: 'Timetable', icon: CalendarDays, domain: 'Academics', target: 'Schedule' },
+    { label: 'Attendance', icon: ClipboardCheck, domain: 'Academics', target: 'Attendance' },
+    { label: 'Assignments', icon: ClipboardCheck, group: 'ACADEMICS', domain: 'Academics', target: 'Assignments' },
+    { label: 'Live Classes', icon: Video, domain: 'Academics', target: 'Live Classes' },
+    { label: 'Exams', icon: FileText, domain: 'Academics', target: 'Exams' },
+    { label: 'Results & Marksheets', icon: GraduationCap, domain: 'Academics', target: 'Exams' },
+    { label: 'Library', icon: LibraryBig, group: 'LEARNING', domain: 'Operations', target: 'Library' },
+    { label: 'Study Groups', icon: Users, domain: 'Operations', target: 'Messages' },
+    { label: 'Notices', icon: Bell, group: 'COMMUNICATION', domain: 'Operations', target: 'Notices' },
+  ],
+  parent: [
+    { label: 'Overview', icon: Activity, group: 'WORKSPACE', domain: 'Overview' },
+    { label: 'Attendance', icon: ClipboardCheck, group: 'ACADEMICS', domain: 'Academics', target: 'Attendance' },
+    { label: 'Results & Marksheets', icon: GraduationCap, domain: 'Academics', target: 'Exams' },
+    { label: 'Assignments', icon: ClipboardCheck, domain: 'Academics', target: 'Assignments' },
+    { label: 'Live Classes', icon: Video, domain: 'Academics', target: 'Live Classes' },
+    { label: 'Examination Schedule', icon: CalendarDays, domain: 'Academics', target: 'Schedule' },
+    { label: 'Fee Invoices', icon: WalletCards, group: 'FINANCE', domain: 'Operations', target: 'Fees & Payments' },
+    { label: 'Teacher Messages', icon: MessageSquare, group: 'COMMUNICATION', domain: 'Operations', target: 'Messages' },
+    { label: 'Notices', icon: Bell, domain: 'Operations', target: 'Notices' },
+  ],
+  librarian: [
+    { label: 'Overview', icon: Activity, group: 'WORKSPACE', domain: 'Overview' },
+    { label: 'Library', icon: LibraryBig, group: 'COLLECTION & CIRCULATION', domain: 'Operations', target: 'Library' },
+    { label: 'Students', icon: UsersRound, group: 'MEMBERS', domain: 'Academics', target: 'Students' },
+    { label: 'Messages', icon: MessageSquare, group: 'COMMUNICATION', domain: 'Operations', target: 'Messages' },
+    { label: 'Notices', icon: Bell, domain: 'Operations', target: 'Notices' },
+  ],
+}
+
 function canSeeSection(role: string | null, sec: SectionDef): boolean {
-  if (!role) return true
+  if (!role) return sec.label === 'Overview'
+  if (sec.label === 'Overview') return true
+  if (ROLE_SIDEBAR_ITEMS[role]) return true
+  if (sec.permission === 'messaging') {
+    return hasPermission(role, 'messaging.directory') || hasPermission(role, 'groups.read')
+  }
   if (!sec.permission) return true
-  if (sec.permission === 'messaging') return role !== 'accountant' && role !== 'librarian'
-  if (role === 'student') {
-    return ['Overview', 'Attendance', 'Exams', 'Assignments', 'Schedule', 'Library', 'Notices', 'Fees & Payments', 'Messages'].includes(sec.label)
-  }
-  if (role === 'parent') {
-    return ['Overview', 'Attendance', 'Exams', 'Assignments', 'Schedule', 'Notices', 'Fees & Payments', 'Messages'].includes(sec.label)
-  }
   if (sec.permission === 'student_or_parent') return false
   return hasPermission(role, sec.permission)
 }
@@ -215,7 +327,7 @@ function SignIn({ onClose }: { onClose: () => void }) {
           <X size={18} />
         </button>
         <div className="login-mark"><GraduationCap size={22} /></div>
-        <p className="eyebrow">HETAUDA CITY COLLEGE · YETAOS</p>
+        <p className="eyebrow">SCOPEOS · SECURE SIGN IN</p>
         <h2 id="login-title">
           {mode === 'forgot' ? 'Reset password' : mode === 'mfa' ? 'Two-Factor Verification' : 'Sign in to your account'}
         </h2>
@@ -224,7 +336,7 @@ function SignIn({ onClose }: { onClose: () => void }) {
             ? 'Enter your institutional email address to receive a secure password recovery link.'
             : mode === 'mfa'
               ? 'Enter the 6-digit code from your authenticator app.'
-              : 'Accounts are provisioned and invited by Hetauda City College administration.'}
+              : 'Accounts are provisioned and invited by your institution administration on ScopeOS.'}
         </p>
 
         <form onSubmit={submit} className="login-form">
@@ -250,7 +362,7 @@ function SignIn({ onClose }: { onClose: () => void }) {
                 required
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="you@hcc.edu.np"
+                placeholder="you@institution.edu.np"
               />
               {mode === 'login' && (
                 <>
@@ -327,6 +439,12 @@ export function CollegeWorkspace({
   timetableError,
   foundation,
   erp,
+  superAdminOverview = null,
+  platformSettings = null,
+  platformCommercial,
+  liveClasses = [],
+  liveParticipants = [],
+  liveMessages = [],
 }: {
   currentUserId: string | null
   currentProfile: UserProfile | null
@@ -355,13 +473,33 @@ export function CollegeWorkspace({
   timetableError: boolean
   foundation?: FoundationData
   erp: ErpBundle
+  superAdminOverview?: SuperAdminOverviewData | null
+  platformSettings?: PlatformSettingsRecord | null
+  platformCommercial?: PlatformCommercialBundle
+  liveClasses?: LiveClassRecord[]
+  liveParticipants?: LiveParticipantRow[]
+  liveMessages?: LiveMessageRow[]
 }) {
   const router = useRouter()
   const [selected, setSelected] = useState('Overview')
-  const [sidebarPinned, setSidebarPinned] = useState(false)
+  const [sidebarPinned, setSidebarPinned] = useState(true)
   const [loginOpen, setLoginOpen] = useState(false)
   const [securityModalOpen, setSecurityModalOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+
+  useEffect(() => {
+    if (!drawerOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [drawerOpen])
   const [notifOpen, setNotifOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -411,9 +549,24 @@ export function CollegeWorkspace({
 
   const role = membership?.role ?? null
   const isAdminLike = isAdminLikeRole(role)
-  const visibleSections = useMemo(() => sections.filter(sec => canSeeSection(role, sec)), [role])
-  const currentSection = visibleSections.find(item => item.label === selected) ?? visibleSections[0] ?? sections[0]
+  const visibleSections = useMemo(
+    () => (role && ROLE_SIDEBAR_ITEMS[role] ? ROLE_SIDEBAR_ITEMS[role] : sections.filter(sec => canSeeSection(role, sec))),
+    [role]
+  )
+  const currentSection =
+    visibleSections.find(item => item.label === selected || item.target === selected) ?? visibleSections[0] ?? sections[0]
+  const resolvedSelected = currentSection.superAdminSection ? selected : (currentSection.target ?? selected)
   const activeDomain = selected === 'Institution setup' ? 'Setup' : currentSection.domain
+
+  // Guard: if a user navigates to a module they do not have permission for, snap back to Overview
+  useEffect(() => {
+    if (
+      selected !== 'Overview' &&
+      !visibleSections.some(s => s.label === selected || s.target === selected)
+    ) {
+      setSelected('Overview')
+    }
+  }, [selected, visibleSections])
 
   const pendingAdmissions = admissions.filter(a => !['approved', 'confirmed', 'rejected'].includes(a.status)).length
   const activeStudentCount = students.filter(s => s.active).length
@@ -511,7 +664,7 @@ export function CollegeWorkspace({
         if (records.length >= 8) break
       }
     }
-    if (hasPermission(role, 'finance.read') || role === 'student' || role === 'parent') {
+    if (hasPermission(role, 'finance.read') || role === 'parent') {
       for (const inv of erp.invoices) {
         if (inv.invoice_number.toLowerCase().includes(q)) {
           records.push({ id: `inv-${inv.id}`, title: inv.invoice_number, subtitle: `${inv.status} · Due ${inv.due_date}`, tag: 'Invoice', target: 'Fees & Payments' })
@@ -560,278 +713,341 @@ export function CollegeWorkspace({
   }, [searchQuery, visibleSections, role, students, staff, erp.invoices, erp.invoicePayments, books, erp.assignments, erp.notices, foundation])
 
   const domainSubModules =
-    currentSection.domain === 'Academics'
-      ? visibleSections.filter(s => s.domain === 'Academics')
-      : currentSection.domain === 'Operations'
-        ? visibleSections.filter(s => s.domain === 'Operations')
-        : []
+    currentSection.superAdminSection
+      ? []
+      : currentSection.domain === 'Academics'
+        ? visibleSections.filter(s => s.domain === 'Academics' && !s.superAdminSection)
+        : currentSection.domain === 'Operations'
+          ? visibleSections.filter(s => s.domain === 'Operations' && !s.superAdminSection)
+          : []
+
+  const viewerClassIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const s of students) {
+      if (s.class_id) ids.add(s.class_id)
+    }
+    if (role === 'teacher' && currentUserId) {
+      const myStaff = staff.find(s => s.user_id === currentUserId)
+      if (myStaff) {
+        for (const a of foundation?.classAssignments ?? []) {
+          if (a.teacher_id === myStaff.id && a.active !== false) ids.add(a.class_id)
+        }
+        for (const a of foundation?.subjectAssignments ?? []) {
+          if (a.teacher_id === myStaff.id && a.active !== false) ids.add(a.class_id)
+        }
+      }
+    }
+    return Array.from(ids)
+  }, [students, role, currentUserId, staff, foundation?.classAssignments, foundation?.subjectAssignments])
+
+  const viewerSectionIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const s of students) {
+      if (s.section_id) ids.add(s.section_id)
+    }
+    return Array.from(ids)
+  }, [students])
+
+  const viewerDepartmentIds = useMemo(() => {
+    if (!currentUserId) return []
+    const myStaff = staff.find(s => s.user_id === currentUserId)
+    if (!myStaff) return []
+    return (erp.staffDepartments ?? [])
+      .filter(a => a.staff_id === myStaff.id && a.active)
+      .map(a => a.department_id)
+  }, [currentUserId, staff, erp.staffDepartments])
 
   const myStudentRecord = students.find(s => s.user_id === currentUserId) ?? (role === 'student' && students.length === 1 ? students[0] : null)
 
   return (
-    <div className="yeta-shell">
-      <header className="floating-topbar">
-        <div className="brand-cluster">
-          <button type="button" className="mobile-menu-trigger" onClick={() => setDrawerOpen(true)} aria-label="Open navigation">
-            <Menu size={18} />
-          </button>
-
-          <button type="button" className="brand-trigger" onClick={() => navigate('Overview')}>
-            <span className="brand-mark-badge"><GraduationCap size={19} /></span>
-            <span className="brand-text">
-              <strong>YetaOS</strong>
-              <small>Hetauda City College</small>
+    <div className="yeta-architect-shell">
+      <aside className={`yeta-navy-sidebar ${sidebarPinned ? '' : 'collapsed'}`} aria-label="ScopeOS primary navigation">
+        <div className="yeta-sidebar-brand">
+          <button type="button" className="yeta-brand-btn" onClick={() => navigate('Overview')}>
+            <span className="yeta-brand-crest">
+              <GraduationCap size={18} />
+            </span>
+            <span className="yeta-brand-copy">
+              <strong>ScopeOS</strong>
+              <small>{membership?.institutionName || 'Education Platform'}</small>
             </span>
           </button>
-
-          <div className="institution-pill" title={membership?.institutionName || 'Hetauda City College'}>
-            <span className="institution-pill-dot">{membership?.institutionName.charAt(0).toUpperCase() || 'H'}</span>
-            <span>{membership?.institutionName || 'Hetauda City College'}</span>
-          </div>
-        </div>
-
-        <nav className="floating-nav-pills" aria-label="Primary workspace navigation">
-          <button type="button" className={`floating-nav-pill ${activeDomain === 'Overview' ? 'active' : ''}`} onClick={() => navigate('Overview')}>
-            <Activity size={14} /> Overview
+          <button
+            type="button"
+            className="yeta-collapse-btn"
+            onClick={() => setSidebarPinned(prev => !prev)}
+            aria-label={sidebarPinned ? 'Collapse navigation sidebar' : 'Expand navigation sidebar'}
+            title={sidebarPinned ? 'Collapse sidebar' : 'Expand sidebar'}
+          >
+            {sidebarPinned ? <PanelLeftClose size={14} /> : <PanelLeftOpen size={14} />}
           </button>
-          {visibleSections.some(s => s.domain === 'Academics') && (
-            <button
-              type="button"
-              className={`floating-nav-pill ${activeDomain === 'Academics' ? 'active' : ''}`}
-              onClick={() => navigate(visibleSections.find(s => s.domain === 'Academics' && s.label !== 'Institution setup')?.label ?? 'Attendance')}
-            >
-              <GraduationCap size={14} /> Academics
-            </button>
-          )}
-          {visibleSections.some(s => s.domain === 'Operations') && (
-            <button
-              type="button"
-              className={`floating-nav-pill ${activeDomain === 'Operations' ? 'active' : ''}`}
-              onClick={() => navigate(visibleSections.find(s => s.domain === 'Operations')?.label ?? 'Notices')}
-            >
-              <Layers size={14} /> Operations
-            </button>
-          )}
-          {hasPermission(role, 'system.configure') && (
-            <button type="button" className={`floating-nav-pill ${activeDomain === 'Setup' ? 'active' : ''}`} onClick={() => navigate('Institution setup')}>
-              <Settings size={14} /> Setup
-            </button>
-          )}
-        </nav>
-
-        <div className="topbar-right-cluster">
-          <div className="header-search-wrap">
-            <label className="header-search">
-              <Search size={14} />
-              <span className="sr-only">Global search</span>
-              <input
-                ref={searchInputRef}
-                value={searchQuery}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
-                onChange={e => { setSearchQuery(e.target.value); setSearchFocused(true) }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
-                    const first = searchResults.modules[0]?.label ?? searchResults.records[0]?.target
-                    if (first) navigate(first)
-                  }
-                }}
-                placeholder="Global search… (⌘K)"
-              />
-            </label>
-            {searchFocused && searchQuery.trim().length > 0 && (
-              <div className="search-popover" role="listbox" aria-label="Search results">
-                {searchResults.modules.length === 0 && searchResults.records.length === 0 ? (
-                  <div className="empty-row" style={{ padding: '16px 10px' }}>No matches for &ldquo;{searchQuery.trim()}&rdquo;.</div>
-                ) : (
-                  <>
-                    {searchResults.modules.length > 0 && (
-                      <>
-                        <div className="search-group-label">Modules</div>
-                        {searchResults.modules.map(mod => (
-                          <button type="button" key={mod.label} className="search-result-item" onMouseDown={() => navigate(mod.label)}>
-                            <span><strong>{mod.label}</strong><small>{mod.domain}</small></span>
-                            <span className="search-result-tag">Open</span>
-                          </button>
-                        ))}
-                      </>
-                    )}
-                    {searchResults.records.length > 0 && (
-                      <>
-                        <div className="search-group-label">Records</div>
-                        {searchResults.records.map(rec => (
-                          <button type="button" key={rec.id} className="search-result-item" onMouseDown={() => navigate(rec.target)}>
-                            <span><strong>{rec.title}</strong><small>{rec.subtitle}</small></span>
-                            <span className="search-result-tag">{rec.tag}</span>
-                          </button>
-                        ))}
-                      </>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="header-popover-wrap">
-            <button
-              type="button"
-              className={`floating-circle-btn ${notifOpen ? 'active' : ''}`}
-              onClick={() => { setNotifOpen(prev => !prev); setAccountOpen(false) }}
-              aria-label="Notifications"
-              aria-expanded={notifOpen}
-            >
-              <Bell size={16} />
-              {(unreadInApp.length > 0 || notifications.length > 0) && <span className="notif-badge-dot" />}
-            </button>
-            {notifOpen && (
-              <div className="header-popover" role="region" aria-label="Notifications">
-                <div className="header-popover-head">
-                  <strong>Notifications</strong>
-                  {membership && unreadInApp.length > 0 ? (
-                    <button
-                      type="button"
-                      className="text-button"
-                      style={{ fontSize: 11 }}
-                      onClick={() => markNotificationRead(membership.institutionId, 'all').then(() => router.refresh())}
-                    >
-                      Mark all read
-                    </button>
-                  ) : (
-                    <span>{notifications.length} active</span>
-                  )}
-                </div>
-                {notifications.length === 0 ? (
-                  <div className="empty-row" style={{ padding: '18px 10px' }}>No pending alerts right now.</div>
-                ) : (
-                  notifications.map(n => {
-                    const Icon = n.icon
-                    return (
-                      <button
-                        type="button"
-                        key={n.id}
-                        className="notif-item"
-                        style={{ background: n.unread ? 'var(--navy-soft)' : undefined }}
-                        onClick={() => {
-                          if (n.dbId && membership) {
-                            markNotificationRead(membership.institutionId, n.dbId).then(() => router.refresh())
-                          }
-                          navigate(n.target)
-                        }}
-                      >
-                        <span className="progress-icon-pill" style={{ flexShrink: 0 }}><Icon size={14} /></span>
-                        <span><strong>{n.title}</strong><small>{n.detail}</small></span>
-                      </button>
-                    )
-                  })
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="header-popover-wrap">
-            <button
-              type="button"
-              className="floating-profile-pill"
-              onClick={() => {
-                if (!email) setLoginOpen(true)
-                else { setAccountOpen(prev => !prev); setNotifOpen(false) }
-              }}
-              aria-expanded={email ? accountOpen : undefined}
-            >
-              <span className="profile-avatar-circle">{email ? email[0].toUpperCase() : 'G'}</span>
-              <span className="profile-pill-copy">
-                <strong>{email ? (membership ? getRoleLabel(membership.role) : 'Account') : 'Guest access'}</strong>
-                <small>{email || 'Sign in'}</small>
-              </span>
-              {email ? <ChevronDown size={13} /> : <LogIn size={13} />}
-            </button>
-
-            {accountOpen && email && (
-              <div className="header-popover" style={{ width: 260 }} role="menu">
-                <div className="header-popover-head" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
-                  <strong>{currentProfile?.full_name || membership?.institutionName || 'Account'}</strong>
-                  <span>{email}</span>
-                </div>
-                <div style={{ paddingTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <button
-                    type="button"
-                    className="notif-item"
-                    onClick={() => { setAccountOpen(false); setSecurityModalOpen(true) }}
-                  >
-                    <UserCheck size={15} />
-                    <span><strong>Profile, Password &amp; MFA</strong><small>Security &amp; session settings</small></span>
-                  </button>
-                  {hasPermission(role, 'system.configure') && (
-                    <button type="button" className="notif-item" onClick={() => navigate('Institution setup')}>
-                      <Settings size={15} />
-                      <span><strong>Institution setup</strong><small>Configuration &amp; roles</small></span>
-                    </button>
-                  )}
-                  <button type="button" className="notif-item" onClick={signOut}>
-                    <LogOut size={15} />
-                    <span><strong>Sign out</strong><small>End current session</small></span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
-      </header>
 
-      <div className="workspace-frame">
-        <div className={`sidebar-slot ${sidebarPinned ? 'pinned' : ''}`}>
-          <aside className="hover-sidebar" aria-label="YetaOS module navigation">
-            <div className="sidebar-top-bar">
-              <span className="sidebar-rail-label">Workspace</span>
+        <nav className="yeta-navy-nav" aria-label="Module navigation">
+          {visibleSections.map(({ label, icon: Icon, group }) => (
+            <div key={label}>
+              {group && <p className="yeta-nav-group-label">{group}</p>}
               <button
                 type="button"
-                className={`sidebar-pin-btn ${sidebarPinned ? 'active' : ''}`}
-                onClick={() => setSidebarPinned(prev => !prev)}
-                aria-label={sidebarPinned ? 'Unpin sidebar' : 'Pin sidebar expanded'}
+                className={`yeta-nav-item ${selected === label ? 'active' : ''}`}
+                onClick={() => navigate(label)}
+                aria-label={label}
+                title={sidebarPinned ? undefined : label}
+                aria-current={selected === label ? 'page' : undefined}
               >
-                {sidebarPinned ? <PinOff size={14} /> : <Pin size={14} />}
+                <Icon size={16} style={{ flexShrink: 0 }} />
+                <span className="yeta-nav-label truncate">{label}</span>
+                {navCounts[label] && <span className="yeta-nav-count">{navCounts[label]}</span>}
               </button>
             </div>
+          ))}
+        </nav>
 
-            <nav className="sidebar-scroll" aria-label="Module navigation">
-              {visibleSections.map(({ label, icon: Icon, group }, index) => (
-                <div key={label}>
-                  {group && <p className={`sidebar-group-heading ${index === 0 ? 'first' : ''}`}>{group}</p>}
-                  <button
-                    type="button"
-                    className={`sidebar-nav-btn ${selected === label ? 'active' : ''}`}
-                    onClick={() => navigate(label)}
-                    aria-label={label}
-                    title={sidebarPinned ? undefined : label}
-                    aria-current={selected === label ? 'page' : undefined}
-                  >
-                    <Icon size={17} />
-                    <span className="sidebar-nav-label">{label}</span>
-                    {navCounts[label] && (
-                      <>
-                        <span className="sidebar-nav-badge">{navCounts[label]}</span>
-                        <span className="sidebar-compact-dot" aria-hidden="true" />
-                      </>
-                    )}
-                  </button>
-                </div>
-              ))}
-            </nav>
-
-            <div className="sidebar-footer">
-              <div className="sidebar-help-box" title="Hetauda City College Support">
-                <CircleHelp size={16} style={{ color: 'var(--slate-accent)', flexShrink: 0 }} />
-                <div className="sidebar-help-copy">
-                  <strong>Need assistance?</strong>
-                  <small>HCC Administration</small>
-                </div>
-              </div>
-            </div>
-          </aside>
+        <div className="yeta-sidebar-identity-card">
+          <strong>{membership ? getRoleLabel(membership.role) : 'Guest Portal'}</strong>
+          <small>{membership?.institutionName || 'ScopeOS'} · {foundation?.settings?.timezone || 'Asia/Kathmandu'}</small>
+          <div className="mt-2.5 flex items-center gap-2">
+            {email ? (
+              <button
+                type="button"
+                onClick={() => setSecurityModalOpen(true)}
+                className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white transition-colors"
+              >
+                Account &amp; MFA
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setLoginOpen(true)}
+                className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white text-[#101F38]"
+              >
+                Sign in
+              </button>
+            )}
+          </div>
         </div>
+      </aside>
 
-        <main className="main-workspace" ref={mainRef}>
+      <div className="yeta-workspace-canvas">
+        <header className="yeta-canvas-topbar">
+          <div className="flex items-center gap-4 min-w-0">
+            <button type="button" className="mobile-menu-trigger" onClick={() => setDrawerOpen(true)} aria-label="Open navigation">
+              <Menu size={18} />
+            </button>
+            <nav className="yeta-domain-tabs" aria-label="Workspace domain tabs">
+              <button type="button" className={`yeta-domain-tab ${activeDomain === 'Overview' ? 'active' : ''}`} onClick={() => navigate('Overview')}>
+                Overview
+              </button>
+              {visibleSections.some(s => s.domain === 'Academics') && (
+                <button
+                  type="button"
+                  className={`yeta-domain-tab ${activeDomain === 'Academics' ? 'active' : ''}`}
+                  onClick={() => navigate(visibleSections.find(s => s.domain === 'Academics' && s.label !== 'Institution setup')?.label ?? 'Attendance')}
+                >
+                  Academics
+                </button>
+              )}
+              {visibleSections.some(s => s.domain === 'Operations') && (
+                <button
+                  type="button"
+                  className={`yeta-domain-tab ${activeDomain === 'Operations' ? 'active' : ''}`}
+                  onClick={() => navigate(visibleSections.find(s => s.domain === 'Operations')?.label ?? 'Notices')}
+                >
+                  Operations &amp; Finance
+                </button>
+              )}
+              {hasPermission(role, 'system.configure') && (
+                <button type="button" className={`yeta-domain-tab ${activeDomain === 'Setup' ? 'active' : ''}`} onClick={() => navigate('Institution setup')}>
+                  Setup
+                </button>
+              )}
+            </nav>
+          </div>
+
+          <div className="topbar-right-cluster">
+            <div className="header-search-wrap">
+              <label className="header-search">
+                <Search size={14} />
+                <span className="sr-only">Global search</span>
+                <input
+                  ref={searchInputRef}
+                  value={searchQuery}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                  onChange={e => { setSearchQuery(e.target.value); setSearchFocused(true) }}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      const first = searchResults.modules[0]?.label ?? searchResults.records[0]?.target
+                      if (first) navigate(first)
+                    }
+                  }}
+                  placeholder="Search portal… (⌘K)"
+                />
+              </label>
+              {searchFocused && searchQuery.trim().length > 0 && (
+                <div className="search-popover" role="listbox" aria-label="Search results">
+                  {searchResults.modules.length === 0 && searchResults.records.length === 0 ? (
+                    <div className="empty-row" style={{ padding: '16px 10px' }}>No matches for &ldquo;{searchQuery.trim()}&rdquo;.</div>
+                  ) : (
+                    <>
+                      {searchResults.modules.length > 0 && (
+                        <>
+                          <div className="search-group-label">Modules</div>
+                          {searchResults.modules.map(mod => (
+                            <button type="button" key={mod.label} className="search-result-item" onMouseDown={() => navigate(mod.label)}>
+                              <span><strong>{mod.label}</strong><small>{mod.domain}</small></span>
+                              <span className="search-result-tag">Open</span>
+                            </button>
+                          ))}
+                        </>
+                      )}
+                      {searchResults.records.length > 0 && (
+                        <>
+                          <div className="search-group-label">Records</div>
+                          {searchResults.records.map(rec => (
+                            <button type="button" key={rec.id} className="search-result-item" onMouseDown={() => navigate(rec.target)}>
+                              <span><strong>{rec.title}</strong><small>{rec.subtitle}</small></span>
+                              <span className="search-result-tag">{rec.tag}</span>
+                            </button>
+                          ))}
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="header-popover-wrap">
+              <button
+                type="button"
+                className={`floating-circle-btn ${notifOpen ? 'active' : ''}`}
+                onClick={() => { setNotifOpen(prev => !prev); setAccountOpen(false) }}
+                aria-label="Notifications"
+                aria-expanded={notifOpen}
+              >
+                <Bell size={16} />
+                {(unreadInApp.length > 0 || notifications.length > 0) && <span className="notif-badge-dot" />}
+              </button>
+              {notifOpen && (
+                <div className="header-popover" role="region" aria-label="Notifications">
+                  <div className="header-popover-head">
+                    <strong>Notifications</strong>
+                    {membership && unreadInApp.length > 0 ? (
+                      <button
+                        type="button"
+                        className="text-button"
+                        style={{ fontSize: 11 }}
+                        onClick={() => markNotificationRead(membership.institutionId, 'all').then(() => router.refresh())}
+                      >
+                        Mark all read
+                      </button>
+                    ) : (
+                      <span>{notifications.length} active</span>
+                    )}
+                  </div>
+                  {notifications.length === 0 ? (
+                    <div className="empty-row" style={{ padding: '18px 10px' }}>No pending alerts right now.</div>
+                  ) : (
+                    notifications.map(n => {
+                      const Icon = n.icon
+                      return (
+                        <button
+                          type="button"
+                          key={n.id}
+                          className="notif-item"
+                          style={{ background: n.unread ? 'var(--navy-soft)' : undefined }}
+                          onClick={() => {
+                            if (n.dbId && membership) {
+                              markNotificationRead(membership.institutionId, n.dbId).then(() => router.refresh())
+                            }
+                            navigate(n.target)
+                          }}
+                        >
+                          <span className="progress-icon-pill" style={{ flexShrink: 0 }}><Icon size={14} /></span>
+                          <span><strong>{n.title}</strong><small>{n.detail}</small></span>
+                        </button>
+                      )
+                    })
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="header-popover-wrap">
+              <button
+                type="button"
+                className="floating-profile-pill"
+                onClick={() => {
+                  if (!email) setLoginOpen(true)
+                  else { setAccountOpen(prev => !prev); setNotifOpen(false) }
+                }}
+                aria-expanded={email ? accountOpen : undefined}
+              >
+                <span className="profile-avatar-circle">{email ? email[0].toUpperCase() : 'G'}</span>
+                <span className="profile-pill-copy">
+                  <strong>{email ? (membership ? getRoleLabel(membership.role) : 'Account') : 'Guest access'}</strong>
+                  <small>{email || 'Sign in'}</small>
+                </span>
+                {email ? <ChevronDown size={13} /> : <LogIn size={13} />}
+              </button>
+
+              {accountOpen && email && (
+                <div className="header-popover" style={{ width: 260 }} role="menu">
+                  <div className="header-popover-head" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+                    <strong>{currentProfile?.full_name || membership?.institutionName || 'Account'}</strong>
+                    <span>{email}</span>
+                  </div>
+                  <div style={{ paddingTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <button
+                      type="button"
+                      className="notif-item"
+                      onClick={() => { setAccountOpen(false); setSecurityModalOpen(true) }}
+                    >
+                      <UserCheck size={15} />
+                      <span><strong>Profile, Password &amp; MFA</strong><small>Security &amp; session settings</small></span>
+                    </button>
+                    {hasPermission(role, 'system.configure') && (
+                      <button type="button" className="notif-item" onClick={() => navigate('Institution setup')}>
+                        <Settings size={15} />
+                        <span><strong>Institution setup</strong><small>Configuration &amp; roles</small></span>
+                      </button>
+                    )}
+                    <button type="button" className="notif-item" onClick={signOut}>
+                      <LogOut size={15} />
+                      <span><strong>Sign out</strong><small>End current session</small></span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className="yeta-canvas-scroll" ref={mainRef}>
+          {selected !== 'Overview' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+              <div className="saas-breadcrumb" style={{ marginBottom: 0 }}>
+                <button
+                  type="button"
+                  onClick={() => navigate('Overview')}
+                  className="hover:text-slate-900 transition-colors"
+                >
+                  {membership?.institutionName ?? 'ScopeOS'}
+                </button>
+                <span>/</span>
+                <span>{currentSection?.domain ?? 'Workspace'}</span>
+                <span>/</span>
+                <span className="text-slate-900">{selected}</span>
+              </div>
+              {currentProfile?.last_login_at && (
+                <span className="pastel-badge pastel-badge-slate">
+                  Last login: {new Date(currentProfile.last_login_at).toLocaleDateString('en-NP')}
+                </span>
+              )}
+            </div>
+          )}
+
           {domainSubModules.length > 0 && (
             <nav className="contextual-subnav" aria-label={`${currentSection.domain} modules`}>
               {domainSubModules.map(({ label, icon: Icon }) => (
@@ -846,15 +1062,29 @@ export function CollegeWorkspace({
 
           {selected === 'Overview' ? (
             <>
-              <div className="editorial-header">
-                <div className="editorial-title-block">
-                  <h1>{role ? `${getRoleLabel(role)} Dashboard` : 'YetaOS Institutional Portal'}</h1>
-                  <p>{membership?.institutionName ?? 'Hetauda City College'} · {today} Nepal Time</p>
+              <div className="saas-page-header">
+                <div className="min-w-0">
+                  <div className="saas-breadcrumb">
+                    <span>ScopeOS</span>
+                    <span>/</span>
+                    <span>{membership?.institutionName ?? 'Education Platform'}</span>
+                    <span>/</span>
+                    <span>Overview</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h1 className="saas-page-title">
+                      {role ? `${getRoleLabel(role)} Workspace` : 'ScopeOS Education Platform'}
+                    </h1>
+                    {role && <span className="pastel-badge pastel-badge-blue">{getRoleLabel(role)}</span>}
+                  </div>
+                  <p className="saas-page-subtitle">
+                    {today} · Asia/Kathmandu · Connected live institutional database
+                  </p>
                 </div>
-                <div className="editorial-controls">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   {hasPermission(role, 'system.configure') && (
                     <button type="button" className="outline-button" onClick={() => navigate('Institution setup')}>
-                      <Settings size={14} /> Setup
+                      <Settings size={14} /> Institution Setup
                     </button>
                   )}
                   <button
@@ -873,7 +1103,30 @@ export function CollegeWorkspace({
                 </div>
               </div>
 
-              {role === 'accountant' ? (
+              {role === 'super_admin' && membership ? (
+                <SuperAdminConsole
+                  institutionId={membership.institutionId}
+                  section="overview"
+                  overview={superAdminOverview}
+                  settings={platformSettings}
+                  commercial={platformCommercial}
+                  onNavigate={navigate}
+                />
+              ) : role === 'principal' ? (
+                <PrincipalDashboard
+                  students={students}
+                  teachersCount={activeTeacherCount}
+                  attendance={attendance}
+                  admissions={admissions}
+                  exams={exams}
+                  marks={marks}
+                  invoices={erp.invoices}
+                  staffAttendance={erp.staffAttendance}
+                  pendingLeavesCount={erp.staffLeaves.filter(l => l.status === 'pending').length}
+                  notices={erp.notices}
+                  onNavigate={navigate}
+                />
+              ) : role === 'accountant' ? (
                 <AccountsDashboard
                   payments={payments}
                   invoicePayments={erp.invoicePayments ?? []}
@@ -905,8 +1158,6 @@ export function CollegeWorkspace({
                   evaluations={erp.evaluations ?? []}
                   exams={exams}
                   marks={marks}
-                  invoices={erp.invoices}
-                  invoicePayments={erp.invoicePayments ?? []}
                   notices={erp.notices}
                   conversations={erp.conversations ?? []}
                   onNavigate={navigate}
@@ -932,73 +1183,77 @@ export function CollegeWorkspace({
                   students={students}
                   onNavigate={navigate}
                 />
+              ) : role === 'hr_manager' ? (
+                <HrDashboard
+                  staff={staff}
+                  payrollItems={erp.payrollItems}
+                  pendingLeavesCount={erp.staffLeaves.filter(l => l.status === 'pending').length}
+                  onNavigate={navigate}
+                />
+              ) : role === 'admission_officer' || role === 'receptionist' ? (
+                <AdmissionsDashboard
+                  admissions={admissions}
+                  campaignsCount={erp.campaigns.length}
+                  onNavigate={navigate}
+                />
               ) : (
                 <>
-                  {isAdminLike && membership && (
+                  <ExecutiveDashboardCanvas
+                    email={email}
+                    membership={membership}
+                    accessError={accessError}
+                    students={students}
+                    admissions={admissions}
+                    attendance={attendance}
+                    payments={payments}
+                    charges={charges}
+                    invoicePayments={erp.invoicePayments ?? []}
+                    invoices={erp.invoices}
+                    exams={exams}
+                    marks={marks}
+                    timetable={timetable}
+                    teacherCount={activeTeacherCount}
+                    loans={loans}
+                    copies={copies}
+                    onNavigate={navigate}
+                    onSignIn={() => setLoginOpen(true)}
+                  />
+                  {role === 'admin' && membership && (
                     <SuperAdminSystemStrip
                       institutionId={membership.institutionId}
                       auditCount={erp.auditLogs.length}
                       onOpenAudit={() => navigate('Institution setup')}
                     />
                   )}
-                  <div className="bento-grid">
-                    <LeftInstitutionalColumn
-                      email={email}
-                      membership={membership}
-                      accessError={accessError}
-                      admissions={admissions}
-                      admissionsError={admissionsError}
-                      timetable={timetable}
-                      attendance={attendance}
-                      charges={charges}
-                      payments={payments}
-                      books={books}
-                      onNavigate={navigate}
-                      onSignIn={() => setLoginOpen(true)}
-                    />
-                    <div className="bento-right-column">
-                      <CollectionOverview
-                        role={isAdminLike ? 'admin' : role}
-                        payments={payments}
-                        charges={charges}
-                        feesError={feesError}
-                        onOpenFees={() => navigate('Fees & Payments')}
-                      />
-                      <div className="bento-bottom-twin">
-                        <DashboardMetrics
-                          role={isAdminLike ? 'admin' : role}
-                          students={students}
-                          studentsError={studentsError}
-                          attendance={attendance}
-                          attendanceError={attendanceError}
-                          payments={payments}
-                          charges={charges}
-                          feesError={feesError}
-                          teacherCount={activeTeacherCount}
-                          staffError={staffError}
-                          onNavigate={navigate}
-                        />
-                        <CohortScorePanel
-                          role={isAdminLike ? 'admin' : role}
-                          students={students}
-                          attendance={attendance}
-                          exams={exams}
-                          marks={marks}
-                          admissions={admissions}
-                          payments={payments}
-                          charges={charges}
-                          loans={loans}
-                          books={books}
-                          copies={copies}
-                          onNavigate={navigate}
-                        />
-                      </div>
-                    </div>
-                  </div>
                 </>
               )}
             </>
-          ) : selected === 'Institution setup' ? (
+          ) : role === 'super_admin' && membership && currentSection.superAdminSection ? (
+            <SuperAdminConsole
+              institutionId={membership.institutionId}
+              section={currentSection.superAdminSection}
+              overview={superAdminOverview}
+              settings={platformSettings}
+              commercial={platformCommercial}
+              onNavigate={navigate}
+            />
+          ) : resolvedSelected === 'Live Classes' ? (
+            <LiveClassroomWorkspace
+              email={email}
+              institutionId={membership?.institutionId ?? null}
+              role={role}
+              currentUserId={currentUserId}
+              liveClasses={liveClasses}
+              participants={liveParticipants}
+              messages={liveMessages}
+              classes={foundation?.classes ?? []}
+              sections={foundation?.sections ?? []}
+              subjects={foundation?.subjects ?? []}
+              academicYears={foundation?.years ?? []}
+              onSignIn={() => setLoginOpen(true)}
+              onBack={() => navigate('Overview')}
+            />
+          ) : resolvedSelected === 'Institution setup' ? (
             foundation ? (
               <FoundationWorkspace {...foundation} />
             ) : (
@@ -1009,7 +1264,7 @@ export function CollegeWorkspace({
                 {!email && <button type="button" className="primary-button" onClick={() => setLoginOpen(true)}>Sign in <ArrowRight size={15} /></button>}
               </section>
             )
-          ) : selected === 'Admissions' ? (
+          ) : resolvedSelected === 'Admissions' ? (
             <AdmissionsRegister
               email={email}
               institutionId={membership?.institutionId ?? null}
@@ -1021,7 +1276,7 @@ export function CollegeWorkspace({
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Library' ? (
+          ) : resolvedSelected === 'Library' ? (
             <LibraryWorkspace
               email={email}
               institutionId={membership?.institutionId ?? null}
@@ -1036,7 +1291,7 @@ export function CollegeWorkspace({
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Attendance' ? (
+          ) : resolvedSelected === 'Attendance' ? (
             <AttendanceWorkspace
               email={email}
               institutionId={membership?.institutionId ?? null}
@@ -1050,7 +1305,7 @@ export function CollegeWorkspace({
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Fees & Payments' ? (
+          ) : resolvedSelected === 'Fees & Payments' ? (
             <FeesWorkspace
               email={email}
               institutionId={membership?.institutionId ?? null}
@@ -1071,7 +1326,7 @@ export function CollegeWorkspace({
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Payroll' ? (
+          ) : resolvedSelected === 'Payroll' ? (
             <PayrollWorkspace
               email={email}
               institutionId={membership?.institutionId ?? null}
@@ -1087,7 +1342,7 @@ export function CollegeWorkspace({
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Accounting' ? (
+          ) : resolvedSelected === 'Accounting' ? (
             <AccountingWorkspace
               email={email}
               institutionId={membership?.institutionId ?? null}
@@ -1100,7 +1355,7 @@ export function CollegeWorkspace({
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Exams' ? (
+          ) : resolvedSelected === 'Exams' ? (
             <ExaminationsWorkspace
               email={email}
               institutionId={membership?.institutionId ?? null}
@@ -1113,7 +1368,7 @@ export function CollegeWorkspace({
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Assignments' ? (
+          ) : resolvedSelected === 'Assignments' ? (
             <AssignmentsWorkspace
               email={email}
               institutionId={membership?.institutionId ?? null}
@@ -1135,7 +1390,7 @@ export function CollegeWorkspace({
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Messages' ? (
+          ) : resolvedSelected === 'Messages' ? (
             <MessagingWorkspace
               email={email}
               institutionId={membership?.institutionId ?? null}
@@ -1148,10 +1403,18 @@ export function CollegeWorkspace({
               students={students}
               guardians={foundation?.guardians ?? []}
               guardianLinks={foundation?.guardianLinks ?? []}
+              staff={staff}
+              classAssignments={foundation?.classAssignments ?? []}
+              subjectAssignments={foundation?.subjectAssignments ?? []}
+              classes={foundation?.classes ?? []}
+              sections={foundation?.sections ?? []}
+              subjects={foundation?.subjects ?? []}
+              departments={erp.departments ?? []}
+              commConfig={foundation?.communicationConfig ?? null}
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Schedule' ? (
+          ) : resolvedSelected === 'Schedule' ? (
             <TimetableWorkspace
               email={email}
               institutionId={membership?.institutionId ?? null}
@@ -1165,7 +1428,7 @@ export function CollegeWorkspace({
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Teachers & Staff' ? (
+          ) : resolvedSelected === 'Teachers & Staff' ? (
             <StaffWorkspace
               email={email}
               institutionId={membership?.institutionId ?? null}
@@ -1175,7 +1438,7 @@ export function CollegeWorkspace({
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Students' ? (
+          ) : resolvedSelected === 'Students' ? (
             <StudentsWorkspace
               students={students}
               email={email}
@@ -1195,19 +1458,31 @@ export function CollegeWorkspace({
               classes={foundation?.classes ?? []}
               sections={foundation?.sections ?? []}
             />
-          ) : selected === 'Notices' ? (
+          ) : resolvedSelected === 'Notices' ? (
             <NoticesWorkspace
               email={email}
               institutionId={membership?.institutionId ?? null}
               role={role}
+              currentUserId={currentUserId}
               notices={erp.notices}
+              noticeReads={erp.noticeReads ?? []}
+              departments={erp.departments ?? []}
+              academicYears={foundation?.years ?? []}
+              semesters={foundation?.semesters ?? []}
+              classes={foundation?.classes ?? []}
+              sections={foundation?.sections ?? []}
+              staff={staff}
+              noticeConfig={foundation?.noticeConfig ?? null}
+              viewerClassIds={viewerClassIds}
+              viewerSectionIds={viewerSectionIds}
+              viewerDepartmentIds={viewerDepartmentIds}
               onSignIn={() => setLoginOpen(true)}
               onBack={() => navigate('Overview')}
             />
-          ) : selected === 'Transport' || selected === 'Hostel' || selected === 'Inventory' ? (
+          ) : resolvedSelected === 'Transport' || resolvedSelected === 'Hostel' || resolvedSelected === 'Inventory' ? (
             <CampusOperationsWorkspace
-              key={selected}
-              initialTab={selected === 'Transport' ? 'transport' : selected === 'Hostel' ? 'hostel' : 'inventory'}
+              key={resolvedSelected}
+              initialTab={resolvedSelected === 'Transport' ? 'transport' : resolvedSelected === 'Hostel' ? 'hostel' : 'inventory'}
               email={email}
               institutionId={membership?.institutionId ?? null}
               role={role}
@@ -1236,8 +1511,8 @@ export function CollegeWorkspace({
           )}
 
           <footer className="page-footer">
-            <span>© YetaOS · Hetauda City College (HCC)</span>
-            <span><ShieldCheck size={14} /> Tenant-scoped · RBAC &amp; RLS verified · Asia/Kathmandu</span>
+            <span>© ScopeOS (<a href="https://scopeos.com.np" target="_blank" rel="noreferrer" className="underline decoration-slate-300 hover:text-slate-900">scopeos.com.np</a>){membership?.institutionName ? ` · ${membership.institutionName}` : ''}</span>
+            <span><ShieldCheck size={14} /> Tenant-scoped · RBAC &amp; RLS verified · {foundation?.settings?.timezone || 'Asia/Kathmandu'}</span>
           </footer>
         </main>
       </div>
@@ -1250,8 +1525,8 @@ export function CollegeWorkspace({
               <div className="brand-trigger" style={{ padding: 0 }}>
                 <span className="brand-mark-badge" style={{ width: 32, height: 32, borderRadius: 10 }}><GraduationCap size={17} /></span>
                 <span className="brand-text">
-                  <strong style={{ fontSize: 15 }}>YetaOS</strong>
-                  <small>{membership?.institutionName || 'Hetauda City College'}</small>
+                  <strong style={{ fontSize: 15 }}>ScopeOS</strong>
+                  <small>{membership?.institutionName || 'Education Platform'}</small>
                 </span>
               </div>
               <button type="button" className="icon-button" onClick={() => setDrawerOpen(false)} aria-label="Close directory">

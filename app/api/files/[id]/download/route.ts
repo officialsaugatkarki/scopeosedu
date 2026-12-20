@@ -52,9 +52,9 @@ export async function GET(
       mimeType: file.mime_type,
       ...signed,
     })
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Unable to generate download URL' },
+      { error: 'Unable to generate download URL at this time.' },
       { status: 503 }
     )
   }

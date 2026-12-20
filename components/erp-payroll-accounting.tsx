@@ -42,6 +42,7 @@ import {
   updatePayrollItemStatus,
 } from '@/app/erp-actions'
 import { nepalDateKey } from '@/lib/nepal-date'
+import { HairlineStatStrip, NavyHeroBand, PageHeader, PastelBadge, SegmentedTabs } from '@/components/ui/workspace-primitives'
 
 const money = (paisa: number) =>
   `NPR ${(paisa / 100).toLocaleString('en-NP', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -124,74 +125,66 @@ export function PayrollWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Operations</span>
-            <span>/</span>
-            <span>HR &amp; Payroll</span>
-          </div>
-          <div className="title-line">
-            <h1>Salary &amp; Payroll</h1>
-            <span className="live-badge">
-              <span /> PAYROLL ENGINE
-            </span>
-          </div>
-          <p>Manage configurable salary structures, monthly payroll runs, approvals, and accounting-linked disbursements.</p>
-        </div>
-        {allowed ? (
-          <div className="library-actions">
-            <button
-              type="button"
-              className="outline-button"
-              onClick={() => {
-                setMsg('')
-                setDialog('structure')
-              }}
-            >
-              <Plus size={14} /> Salary structure
+      <PageHeader
+        breadcrumbs={['Operations', 'HR & Payroll']}
+        title="Salary & Payroll Engine"
+        subtitle="Manage configurable salary structures, monthly payroll runs, approvals, and accounting-linked disbursements."
+        badge={<PastelBadge tone="lavender">Payroll</PastelBadge>}
+        actions={
+          allowed ? (
+            <>
+              <button
+                type="button"
+                className="outline-button"
+                onClick={() => {
+                  setMsg('')
+                  setDialog('structure')
+                }}
+              >
+                <Plus size={14} /> Salary structure
+              </button>
+              <button
+                type="button"
+                className="outline-button"
+                onClick={() =>
+                  downloadCsv(
+                    `payroll-${currentPeriod?.label ?? 'all'}.csv`,
+                    ['Employee', 'Basic', 'Allowances', 'Deductions', 'Net Salary', 'Paid', 'Status'],
+                    periodItems.map(it => {
+                      const emp = staff.find(s => s.id === it.staff_id)
+                      return [
+                        emp?.full_name ?? it.staff_id,
+                        (it.basic_paisa / 100).toFixed(2),
+                        (it.total_allowances_paisa / 100).toFixed(2),
+                        (it.total_deductions_paisa / 100).toFixed(2),
+                        (it.net_paisa / 100).toFixed(2),
+                        (it.paid_paisa / 100).toFixed(2),
+                        it.status,
+                      ]
+                    })
+                  )
+                }
+              >
+                <Download size={14} /> Export CSV
+              </button>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  setMsg('')
+                  setDialog('run')
+                }}
+              >
+                <Plus size={15} /> Generate payroll
+              </button>
+            </>
+          ) : (
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
             </button>
-            <button
-              type="button"
-              className="outline-button"
-              onClick={() =>
-                downloadCsv(
-                  `payroll-${currentPeriod?.label ?? 'all'}.csv`,
-                  ['Employee', 'Basic', 'Allowances', 'Deductions', 'Net Salary', 'Paid', 'Status'],
-                  periodItems.map(it => {
-                    const emp = staff.find(s => s.id === it.staff_id)
-                    return [
-                      emp?.full_name ?? it.staff_id,
-                      (it.basic_paisa / 100).toFixed(2),
-                      (it.total_allowances_paisa / 100).toFixed(2),
-                      (it.total_deductions_paisa / 100).toFixed(2),
-                      (it.net_paisa / 100).toFixed(2),
-                      (it.paid_paisa / 100).toFixed(2),
-                      it.status,
-                    ]
-                  })
-                )
-              }
-            >
-              <Download size={14} /> Export CSV
-            </button>
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => {
-                setMsg('')
-                setDialog('run')
-              }}
-            >
-              <Plus size={15} /> Generate payroll
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        )}
-      </div>
+          )
+        }
+      />
 
       {!allowed ? (
         <section className="module-empty panel">
@@ -208,37 +201,14 @@ export function PayrollWorkspace({
         </section>
       ) : (
         <>
-          <div className="metrics">
-            <article className="metric">
-              <div className="metric-top">
-                <span>Net payroll</span>
-                <Banknote size={16} />
-              </div>
-              <strong className="tabular">{money(totalNet)}</strong>
-              <small>{currentPeriod?.label ?? 'All periods'}</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Disbursed</span>
-              </div>
-              <strong className="tabular">{money(totalPaid)}</strong>
-              <small>Posted salary payments</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Payable balance</span>
-              </div>
-              <strong className="tabular">{money(Math.max(0, totalNet - totalPaid))}</strong>
-              <small>Remaining due</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Pending approval</span>
-              </div>
-              <strong className="tabular">{pendingApproval}</strong>
-              <small>Awaiting sign-off</small>
-            </article>
-          </div>
+          <HairlineStatStrip
+            items={[
+              { label: 'Net Payroll', value: money(totalNet), hint: currentPeriod?.label ?? 'All periods' },
+              { label: 'Disbursed', value: money(totalPaid), hint: 'Posted salary payments' },
+              { label: 'Payable Balance', value: money(Math.max(0, totalNet - totalPaid)), hint: 'Remaining due' },
+              { label: 'Pending Approval', value: pendingApproval, hint: 'Awaiting sign-off' },
+            ]}
+          />
 
           {msg && !dialog && (
             <p className="admission-message" role="status">
@@ -248,23 +218,17 @@ export function PayrollWorkspace({
 
           <section className="panel">
             <div className="library-toolbar">
-              <div className="library-tabs" role="tablist">
-                <button type="button" aria-pressed={tab === 'payroll'} onClick={() => setTab('payroll')}>
-                  Monthly payroll ({periodItems.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'structures'} onClick={() => setTab('structures')}>
-                  Salary structures ({salaryStructures.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'attendance'} onClick={() => setTab('attendance')}>
-                  Staff attendance ({staffAttendance.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'loans'} onClick={() => setTab('loans')}>
-                  Advances &amp; loans ({loansAdvances.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'payments'} onClick={() => setTab('payments')}>
-                  Disbursements ({payments.length})
-                </button>
-              </div>
+              <SegmentedTabs
+                active={tab}
+                onChange={setTab}
+                tabs={[
+                  { id: 'payroll', label: 'Monthly payroll', count: periodItems.length },
+                  { id: 'structures', label: 'Salary structures', count: salaryStructures.length },
+                  { id: 'attendance', label: 'Staff attendance', count: staffAttendance.length },
+                  { id: 'loans', label: 'Advances & loans', count: loansAdvances.length },
+                  { id: 'payments', label: 'Disbursements', count: payments.length },
+                ]}
+              />
               {tab === 'payroll' && periods.length > 0 && (
                 <select
                   className="register-select"
@@ -739,39 +703,31 @@ export function AccountingWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Operations</span>
-            <span>/</span>
-            <span>Accounting</span>
-          </div>
-          <div className="title-line">
-            <h1>Double-Entry Accounting</h1>
-            <span className="live-badge">
-              <span /> GENERAL LEDGER
-            </span>
-          </div>
-          <p>Configurable chart of accounts, balanced vouchers, bank reconciliation, and financial statements.</p>
-        </div>
-        {allowed ? (
-          <div className="library-actions">
-            <button type="button" className="outline-button" onClick={() => setDialog('coa')}>
-              <Plus size={14} /> Add account
+      <PageHeader
+        breadcrumbs={['Operations', 'Double-Entry Accounting']}
+        title="General Ledger & Statements"
+        subtitle="Configurable chart of accounts, balanced vouchers, bank reconciliation, and financial statements."
+        badge={<PastelBadge tone="blue">Double-Entry GL</PastelBadge>}
+        actions={
+          allowed ? (
+            <>
+              <button type="button" className="outline-button" onClick={() => setDialog('coa')}>
+                <Plus size={14} /> Add account
+              </button>
+              <button type="button" className="outline-button" onClick={() => window.print()}>
+                <Printer size={14} /> Print statement
+              </button>
+              <button type="button" className="primary-button" onClick={() => setDialog('voucher')}>
+                <Plus size={15} /> Post voucher
+              </button>
+            </>
+          ) : (
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
             </button>
-            <button type="button" className="outline-button" onClick={() => window.print()}>
-              <Printer size={14} /> Print statement
-            </button>
-            <button type="button" className="primary-button" onClick={() => setDialog('voucher')}>
-              <Plus size={15} /> Post voucher
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        )}
-      </div>
+          )
+        }
+      />
 
       {!allowed ? (
         <section className="module-empty panel">
@@ -788,37 +744,17 @@ export function AccountingWorkspace({
         </section>
       ) : (
         <>
-          <div className="metrics">
-            <article className="metric">
-              <div className="metric-top">
-                <span>Cash &amp; bank</span>
-                <Landmark size={16} />
-              </div>
-              <strong className="tabular">{money(totalCashBank)}</strong>
-              <small>{bankAccounts.length} active accounts</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Posted income</span>
-              </div>
-              <strong className="tabular">{money(totalIncome)}</strong>
-              <small>Tuition, admissions &amp; fees</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Posted expenses</span>
-              </div>
-              <strong className="tabular">{money(totalExpenses)}</strong>
-              <small>Payroll, utilities &amp; supplies</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Net surplus</span>
-              </div>
-              <strong className="tabular">{money(netSurplus)}</strong>
-              <small>Income minus expenditure</small>
-            </article>
-          </div>
+          <NavyHeroBand
+            eyebrow="GENERAL LEDGER & TREASURY SUMMARY"
+            title="Institutional Financial Position"
+            subtitle="Real-time aggregation across posted journal vouchers and reconciled bank accounts."
+            metrics={[
+              { label: 'Cash & Bank', value: money(totalCashBank), hint: `${bankAccounts.length} active accounts` },
+              { label: 'Posted Income', value: money(totalIncome), hint: 'Tuition, admissions & fees' },
+              { label: 'Posted Expenses', value: money(totalExpenses), hint: 'Payroll, utilities & supplies' },
+              { label: 'Net Surplus', value: money(netSurplus), hint: 'Income minus expenditure' },
+            ]}
+          />
 
           {msg && !dialog && (
             <p className="admission-message" role="status">
@@ -828,26 +764,18 @@ export function AccountingWorkspace({
 
           <section className="panel">
             <div className="library-toolbar">
-              <div className="library-tabs" role="tablist">
-                <button type="button" aria-pressed={tab === 'vouchers'} onClick={() => setTab('vouchers')}>
-                  Vouchers ({vouchers.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'trial'} onClick={() => setTab('trial')}>
-                  Trial balance
-                </button>
-                <button type="button" aria-pressed={tab === 'income'} onClick={() => setTab('income')}>
-                  Income &amp; Expenditure
-                </button>
-                <button type="button" aria-pressed={tab === 'balance'} onClick={() => setTab('balance')}>
-                  Balance sheet
-                </button>
-                <button type="button" aria-pressed={tab === 'coa'} onClick={() => setTab('coa')}>
-                  Chart of accounts ({coa.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'bank'} onClick={() => setTab('bank')}>
-                  Bank &amp; cash ({bankAccounts.length})
-                </button>
-              </div>
+              <SegmentedTabs
+                active={tab}
+                onChange={setTab}
+                tabs={[
+                  { id: 'vouchers', label: 'Vouchers', count: vouchers.length },
+                  { id: 'trial', label: 'Trial balance' },
+                  { id: 'income', label: 'Income & Expenditure' },
+                  { id: 'balance', label: 'Balance sheet' },
+                  { id: 'coa', label: 'Chart of accounts', count: coa.length },
+                  { id: 'bank', label: 'Bank & cash', count: bankAccounts.length },
+                ]}
+              />
             </div>
 
             {tab === 'vouchers' ? (

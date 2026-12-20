@@ -1,6 +1,6 @@
-# YetaOS — Database Architecture
+# ScopeOS — Database Architecture
 
-YetaOS uses **Supabase PostgreSQL** with strict relational integrity, multi-tenant `institution_id` scoping (with Hetauda City College configured as the initial institution), and Row Level Security (RLS) on every exposed table.
+ScopeOS uses **Supabase PostgreSQL** with strict relational integrity, multi-tenant `institution_id` scoping (with Hetauda City College configured as the initial institution), and Row Level Security (RLS) on every exposed table.
 
 ## Versioned Migrations (`supabase/migrations/`)
 

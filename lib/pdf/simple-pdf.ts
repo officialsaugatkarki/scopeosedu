@@ -76,7 +76,7 @@ export function buildInstitutionalPdf(params: {
   ops.push(`${marginX} 28 Td`)
   ops.push(
     `(${escapePdfText(
-      params.footer || 'YetaOS Institutional System · Hetauda City College · Asia/Kathmandu'
+      params.footer || 'Powered by ScopeOS · https://scopeos.com.np · Asia/Kathmandu'
     )}) Tj`
   )
   ops.push('ET')

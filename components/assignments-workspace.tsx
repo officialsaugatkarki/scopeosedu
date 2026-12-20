@@ -37,6 +37,7 @@ import type {
 import type { Student } from '@/components/library-workspace'
 import type { Attendance } from '@/components/attendance-fees'
 import type { Examination, ExaminationMark } from '@/components/examinations-workspace'
+import { HairlineStatStrip, PageHeader, PastelBadge, SegmentedTabs } from '@/components/ui/workspace-primitives'
 
 export function AssignmentsWorkspace({
   email,
@@ -121,7 +122,7 @@ export function AssignmentsWorkspace({
   // Scholarship candidates computed live from real DB records
   const activeConfig = scholarshipConfigs[0] ?? {
     id: 'default',
-    name: 'Standard HCC Merit & Attendance Criteria',
+    name: 'Standard Merit & Attendance Criteria',
     academic_year_id: null,
     exam_weight_pct: 45,
     practical_weight_pct: 25,
@@ -274,24 +275,14 @@ export function AssignmentsWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Academics</span>
-            <span>/</span>
-            <span>Assignments &amp; Practical Evaluations</span>
-          </div>
-          <div className="title-line">
-            <h1>Assignments &amp; Practical Evaluations</h1>
-            <span className="live-badge">
-              <span /> RUBRIC ENGINE
-            </span>
-          </div>
-          <p>Manage assignments, projects, practical exams, video submissions, evaluation rubrics, and scholarship criteria.</p>
-        </div>
-        {authorized ? (
-          <div className="library-actions">
-            {canManage && (
+      <PageHeader
+        breadcrumbs={['Academics', 'Assignments & Practical Evaluations']}
+        title="Assignments & Practical Evaluations"
+        subtitle="Manage assignments, projects, practical exams, video submissions, evaluation rubrics, and scholarship criteria."
+        badge={<PastelBadge tone="lavender">Rubric Engine</PastelBadge>}
+        actions={
+          authorized ? (
+            canManage ? (
               <>
                 <button type="button" className="outline-button" onClick={() => { setMsg(''); setDialog('rubric') }}>
                   <Layers size={14} /> New rubric
@@ -300,14 +291,14 @@ export function AssignmentsWorkspace({
                   <Plus size={15} /> Create assessment
                 </button>
               </>
-            )}
-          </div>
-        ) : (
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        )}
-      </div>
+            ) : null
+          ) : (
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
+            </button>
+          )
+        }
+      />
 
       {!authorized ? (
         <section className="module-empty panel">
@@ -324,41 +315,14 @@ export function AssignmentsWorkspace({
         </section>
       ) : (
         <>
-          <div className="metrics">
-            <article className="metric">
-              <div className="metric-top">
-                <span>Assessments</span>
-                <FileText size={16} />
-              </div>
-              <strong className="tabular">{assignments.length}</strong>
-              <small>{assignments.filter(a => a.status === 'published').length} published</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Submissions</span>
-                <CheckCircle2 size={16} />
-              </div>
-              <strong className="tabular">{submissions.filter(s => s.is_latest).length}</strong>
-              <small>{submissions.length} total versions archived</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Evaluated</span>
-              </div>
-              <strong className="tabular">{evaluations.length}</strong>
-              <small>{rubrics.length} configured rubrics</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Practical / Video</span>
-                <Video size={16} />
-              </div>
-              <strong className="tabular">
-                {assignments.filter(a => ['practical_exam', 'project', 'presentation'].includes(a.assessment_type)).length}
-              </strong>
-              <small>Practical &amp; project tasks</small>
-            </article>
-          </div>
+          <HairlineStatStrip
+            items={[
+              { label: 'Total Assessments', value: assignments.length, hint: `${assignments.filter(a => a.status === 'published').length} published` },
+              { label: 'Latest Submissions', value: submissions.filter(s => s.is_latest).length, hint: `${submissions.length} archived versions` },
+              { label: 'Evaluated', value: evaluations.length, hint: `${rubrics.length} grading rubrics` },
+              { label: 'Practical & Video', value: assignments.filter(a => ['practical_exam', 'project', 'presentation'].includes(a.assessment_type)).length, hint: 'Lab & presentation tasks' },
+            ]}
+          />
 
           {msg && !dialog && (
             <p className="admission-message" role="status">
@@ -368,22 +332,16 @@ export function AssignmentsWorkspace({
 
           <section className="panel">
             <div className="library-toolbar">
-              <div className="library-tabs" role="tablist">
-                <button type="button" aria-pressed={tab === 'assignments'} onClick={() => setTab('assignments')}>
-                  Assessments ({assignments.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'submissions'} onClick={() => setTab('submissions')}>
-                  Submissions &amp; History ({submissions.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'rubrics'} onClick={() => setTab('rubrics')}>
-                  Evaluation Rubrics ({rubrics.length})
-                </button>
-                {canScholarship && (
-                  <button type="button" aria-pressed={tab === 'scholarship'} onClick={() => setTab('scholarship')}>
-                    <Award size={13} /> Scholarship Support
-                  </button>
-                )}
-              </div>
+              <SegmentedTabs
+                active={tab}
+                onChange={setTab}
+                tabs={[
+                  { id: 'assignments', label: 'Assessments', count: assignments.length },
+                  { id: 'submissions', label: 'Submissions & History', count: submissions.length },
+                  { id: 'rubrics', label: 'Evaluation Rubrics', count: rubrics.length },
+                  ...(canScholarship ? [{ id: 'scholarship' as const, label: 'Scholarship Support', icon: <Award size={13} /> }] : []),
+                ]}
+              />
             </div>
 
             {tab === 'assignments' && (
@@ -906,7 +864,7 @@ export function AssignmentsWorkspace({
               }}
             >
               <div className="admission-fields">
-                <label className="field-wide">Configuration name<input name="name" required defaultValue="HCC Merit Criteria 2026" /></label>
+                <label className="field-wide">Configuration name<input name="name" required defaultValue="Merit Criteria 2026" /></label>
                 <label>Exam weight (%)<input name="examWeightPct" type="number" defaultValue={45} required /></label>
                 <label>Practical weight (%)<input name="practicalWeightPct" type="number" defaultValue={25} required /></label>
                 <label>Assignment weight (%)<input name="assignmentWeightPct" type="number" defaultValue={15} required /></label>

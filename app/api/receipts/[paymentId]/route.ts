@@ -39,16 +39,26 @@ export async function GET(
       client.from('fee_invoices').select('invoice_number, total_paisa, paid_paisa, due_date').eq('id', invPay.invoice_id).maybeSingle(),
     ])
 
-    const collegeName = settings?.legal_name || inst?.name || 'Hetauda City College'
+    const collegeName = settings?.legal_name || inst?.name || 'ScopeOS Institution'
     const remaining = invoice ? Math.max(0, invoice.total_paisa - invoice.paid_paisa) : 0
+
+    const formattedDate = new Intl.DateTimeFormat('en-NP', {
+      timeZone: 'Asia/Kathmandu',
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }).format(new Date(invPay.recorded_at))
 
     const pdf = buildInstitutionalPdf({
       title: `${collegeName} — Official Fee Receipt`,
-      subtitle: `${settings?.address || 'Hetauda, Nepal'} · ${settings?.phone || ''} · ${settings?.email || ''}`,
+      subtitle: `${settings?.address || ''} ${settings?.phone ? `· ${settings.phone}` : ''} ${settings?.email ? `· ${settings.email}` : ''}`.trim() || 'Official Fee Receipt · ScopeOS',
       lines: [
         { text: `Receipt Number: ${invPay.receipt_number}`, bold: true, size: 13, yStep: 22 },
         { text: `Status: ${invPay.status.toUpperCase()}`, bold: true, size: 10, yStep: 18 },
-        { text: `Payment Date (UTC): ${invPay.recorded_at.slice(0, 19).replace('T', ' ')}`, yStep: 18 },
+        { text: `Payment Date (NPT): ${formattedDate}`, yStep: 18 },
         { text: '--------------------------------------------------------------------------', yStep: 18 },
         { text: `Student Name: ${student?.full_name || 'Student'}`, bold: true, size: 11 },
         { text: `Admission No: ${student?.admission_number || '-'}   |   Program: ${student?.program || '-'}` },
@@ -65,12 +75,14 @@ export async function GET(
         { text: '--------------------------------------------------------------------------', yStep: 22 },
         { text: `Issued By Account ID: ${user.id.slice(0, 8).toUpperCase()}`, size: 9 },
       ],
+      footer: `${collegeName} · Powered by ScopeOS (https://scopeos.com.np) · Asia/Kathmandu`,
     })
 
+    const safeReceiptFile = String(invPay.receipt_number || 'receipt').replace(/[^a-zA-Z0-9._-]/g, '_')
     return new NextResponse(Buffer.from(pdf), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${invPay.receipt_number}.pdf"`,
+        'Content-Disposition': `attachment; filename="${safeReceiptFile}.pdf"`,
         'Cache-Control': 'private, no-store',
       },
     })
@@ -93,7 +105,8 @@ export async function GET(
     .eq('id', legacyPay.charge_id)
     .maybeSingle()
 
-  const [{ data: settings }, { data: student }, { data: allChargePays }] = await Promise.all([
+  const [{ data: inst }, { data: settings }, { data: student }, { data: allChargePays }] = await Promise.all([
+    client.from('institutions').select('name').eq('id', legacyPay.institution_id).maybeSingle(),
     client.from('institution_settings').select('legal_name, address, phone, email').eq('institution_id', legacyPay.institution_id).maybeSingle(),
     charge ? client.from('students').select('full_name, admission_number, program').eq('id', charge.student_id).maybeSingle() : Promise.resolve({ data: null }),
     client.from('student_fee_payments').select('amount_paisa').eq('charge_id', legacyPay.charge_id),
@@ -102,10 +115,11 @@ export async function GET(
   const totalPaidForCharge = (allChargePays ?? []).reduce((s, p) => s + Number(p.amount_paisa), 0)
   const outstanding = charge ? Math.max(0, charge.amount_paisa - totalPaidForCharge) : 0
   const rcpNo = legacyPay.receipt_number || `RCP-${legacyPay.id.slice(0, 8).toUpperCase()}`
+  const institutionName = settings?.legal_name || inst?.name || 'Institution'
 
   const pdf = buildInstitutionalPdf({
-    title: `${settings?.legal_name || 'Hetauda City College'} — Official Fee Receipt`,
-    subtitle: `${settings?.address || 'Hetauda, Nepal'} · ${settings?.phone || ''}`,
+    title: `${institutionName} — Official Fee Receipt`,
+    subtitle: `${settings?.address || ''} ${settings?.phone ? `· ${settings.phone}` : ''}`.trim() || 'Official Fee Receipt · ScopeOS',
     lines: [
       { text: `Receipt Number: ${rcpNo}`, bold: true, size: 13, yStep: 20 },
       { text: `Payment Date: ${legacyPay.recorded_at.slice(0, 19).replace('T', ' ')}`, yStep: 18 },
@@ -116,6 +130,7 @@ export async function GET(
       { text: `Amount Paid: ${formatNpr(legacyPay.amount_paisa)}`, bold: true, size: 13, yStep: 20 },
       { text: `Outstanding Balance on Charge: ${formatNpr(outstanding)}`, bold: true },
     ],
+    footer: `${institutionName} · Powered by ScopeOS (https://scopeos.com.np) · Asia/Kathmandu`,
   })
 
   return new NextResponse(Buffer.from(pdf), {

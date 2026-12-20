@@ -1,4 +1,4 @@
-# YetaOS — Modules Reference
+# ScopeOS — Modules Reference
 
 | Module | Components | Server Actions / API | Key Features |
 | --- | --- | --- | --- |

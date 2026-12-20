@@ -1,4 +1,4 @@
-# YetaOS — Testing & Verification Guide
+# ScopeOS — Testing & Verification Guide
 
 ## Automated Test Suite
 

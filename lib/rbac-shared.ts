@@ -17,7 +17,11 @@ export const INSTITUTION_ROLES = [
 export type InstitutionRole = (typeof INSTITUTION_ROLES)[number]
 
 export type Permission =
-  // Super Admin & System
+  // Platform Super Admin Only
+  | 'platform.institutions.manage'
+  | 'platform.monitoring.view'
+  | 'platform.settings.manage'
+  // System & Institution Administration
   | 'system.configure'
   | 'system.health.view'
   | 'audit.view'
@@ -36,6 +40,8 @@ export type Permission =
   | 'sessions.manage'
   | 'notices.read'
   | 'notices.manage'
+  | 'notices.class_announce'
+  | 'departments.manage'
   | 'reports.institutional'
   // Accounts & Finance
   | 'finance.read'
@@ -71,6 +77,7 @@ export type Permission =
   | 'groups.join'
   | 'messaging.teacher_parent'
   | 'messaging.group_post'
+  | 'messaging.directory'
   // Campus Ops
   | 'campus_ops.manage'
   // Student / Parent Self-Service
@@ -106,6 +113,8 @@ const ADMIN_PERMISSIONS: Permission[] = [
   'sessions.manage',
   'notices.read',
   'notices.manage',
+  'notices.class_announce',
+  'departments.manage',
   'reports.institutional',
   'finance.read',
   'finance.fees.manage',
@@ -134,11 +143,15 @@ const ADMIN_PERMISSIONS: Permission[] = [
   'groups.manage',
   'messaging.teacher_parent',
   'messaging.group_post',
+  'messaging.directory',
   'campus_ops.manage',
 ]
 
 const ROLE_PERMISSIONS: Record<InstitutionRole, Permission[]> = {
   super_admin: [
+    'platform.institutions.manage',
+    'platform.monitoring.view',
+    'platform.settings.manage',
     'system.configure',
     'system.health.view',
     'audit.view',
@@ -154,11 +167,28 @@ const ROLE_PERMISSIONS: Record<InstitutionRole, Permission[]> = {
     ...ADMIN_PERMISSIONS,
   ],
   principal: [
-    'system.configure',
     'audit.view',
-    'roles.manage',
-    'users.manage',
-    ...ADMIN_PERMISSIONS,
+    'students.read',
+    'teachers.read',
+    'admissions.read',
+    'admissions.review',
+    'notices.read',
+    'notices.manage',
+    'notices.class_announce',
+    'reports.institutional',
+    'finance.read',
+    'finance.reports',
+    'payroll.read',
+    'attendance.read',
+    'timetable.read',
+    'exams.read',
+    'exams.publish',
+    'assignments.read',
+    'scholarship.evaluate',
+    'library.read',
+    'groups.read',
+    'messaging.teacher_parent',
+    'messaging.directory',
   ],
   academic_coordinator: [
     'students.read',
@@ -167,7 +197,7 @@ const ROLE_PERMISSIONS: Record<InstitutionRole, Permission[]> = {
     'classes.manage',
     'sessions.manage',
     'notices.read',
-    'notices.manage',
+    'notices.class_announce',
     'reports.institutional',
     'attendance.read',
     'attendance.mark',
@@ -186,6 +216,7 @@ const ROLE_PERMISSIONS: Record<InstitutionRole, Permission[]> = {
     'groups.manage',
     'messaging.teacher_parent',
     'messaging.group_post',
+    'messaging.directory',
   ],
   accountant: [
     'students.read',
@@ -200,6 +231,7 @@ const ROLE_PERMISSIONS: Record<InstitutionRole, Permission[]> = {
     'payroll.read',
     'payroll.manage',
     'reports.institutional',
+    'messaging.directory',
   ],
   hr_manager: [
     'teachers.read',
@@ -208,6 +240,7 @@ const ROLE_PERMISSIONS: Record<InstitutionRole, Permission[]> = {
     'payroll.read',
     'payroll.manage',
     'reports.institutional',
+    'messaging.directory',
   ],
   admission_officer: [
     'students.read',
@@ -216,19 +249,20 @@ const ROLE_PERMISSIONS: Record<InstitutionRole, Permission[]> = {
     'admissions.convert',
     'notices.read',
     'reports.institutional',
+    'messaging.directory',
   ],
   staff: [
     'students.read',
     'students.write',
     'admissions.read',
     'notices.read',
-    'notices.manage',
     'attendance.read',
     'attendance.mark',
     'timetable.read',
     'timetable.manage',
     'campus_ops.manage',
     'reports.institutional',
+    'messaging.directory',
   ],
   librarian: [
     'students.read',
@@ -236,11 +270,13 @@ const ROLE_PERMISSIONS: Record<InstitutionRole, Permission[]> = {
     'notices.read',
     'library.read',
     'library.manage',
+    'messaging.directory',
   ],
   teacher: [
     'students.read',
     'teachers.read',
     'notices.read',
+    'notices.class_announce',
     'attendance.read',
     'attendance.mark',
     'timetable.read',
@@ -254,12 +290,14 @@ const ROLE_PERMISSIONS: Record<InstitutionRole, Permission[]> = {
     'groups.manage',
     'messaging.teacher_parent',
     'messaging.group_post',
+    'messaging.directory',
   ],
   receptionist: [
     'students.read',
     'admissions.read',
     'notices.read',
     'timetable.read',
+    'messaging.directory',
   ],
   parent: [
     'notices.read',
@@ -267,6 +305,7 @@ const ROLE_PERMISSIONS: Record<InstitutionRole, Permission[]> = {
     'exams.read',
     'assignments.read',
     'messaging.teacher_parent',
+    'messaging.directory',
     'portal.parent',
   ],
   student: [

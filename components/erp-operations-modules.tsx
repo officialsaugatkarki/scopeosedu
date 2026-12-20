@@ -24,11 +24,11 @@ import {
   allocateHostelStudent,
   assignTransportStudent,
   createInstitutionalAsset,
-  createNotice,
   createTransportRoute,
 } from '@/app/erp-actions'
-import { markNoticeRead } from '@/app/account-actions'
 import { hasPermission } from '@/lib/rbac-shared'
+import { HairlineStatStrip, NavyHeroBand, PageHeader, PastelBadge, SegmentedTabs } from '@/components/ui/workspace-primitives'
+import { useAutoDismiss } from '@/components/ui/toast-system'
 
 const money = (paisa: number) =>
   `NPR ${(paisa / 100).toLocaleString('en-NP', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -45,245 +45,7 @@ function exportCsv(filename: string, headers: string[], rows: (string | number)[
   URL.revokeObjectURL(url)
 }
 
-export function NoticesWorkspace({
-  email,
-  institutionId,
-  role,
-  notices,
-  onSignIn,
-  onBack,
-}: {
-  email: string | null
-  institutionId: string | null
-  role: string | null
-  notices: ErpBundle['notices']
-  onSignIn: () => void
-  onBack: () => void
-}) {
-  const router = useRouter()
-  const [filter, setFilter] = useState('all')
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState('')
-  const canManage = Boolean(email && institutionId && hasPermission(role, 'notices.manage'))
-
-  const visible = notices.filter(n => filter === 'all' || n.category === filter)
-
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!institutionId || busy) return
-    setBusy(true)
-    setMsg('')
-    try {
-      const res = await createNotice(institutionId, new FormData(event.currentTarget))
-      if (res.error) setMsg(res.error)
-      else {
-        setDialogOpen(false)
-        setMsg('Notice published.')
-        router.refresh()
-      }
-    } catch {
-      setMsg('Notice could not be saved.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Operations</span>
-            <span>/</span>
-            <span>Notices</span>
-          </div>
-          <div className="title-line">
-            <h1>Notices &amp; Announcements</h1>
-            <span className="live-badge">
-              <span /> COMMUNICATIONS
-            </span>
-          </div>
-          <p>Publish targeted institutional notices for students, faculty, staff, and parents.</p>
-        </div>
-        {canManage ? (
-          <button type="button" className="primary-button" onClick={() => setDialogOpen(true)}>
-            <Plus size={15} /> Publish notice
-          </button>
-        ) : (
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        )}
-      </div>
-
-      {!email ? (
-        <section className="module-empty panel">
-          <span className="module-icon">
-            <Bell size={22} />
-          </span>
-          <h2>Sign in to view institutional notices</h2>
-          <p>Official notices and circulars are accessible to institutional members.</p>
-          <button type="button" className="primary-button" onClick={onSignIn}>
-            Sign in <ArrowRight size={15} />
-          </button>
-        </section>
-      ) : (
-        <>
-          {msg && !dialogOpen && (
-            <p className="admission-message" role="status">
-              {msg}
-            </p>
-          )}
-          <section className="panel">
-            <div className="library-toolbar">
-              <div className="library-tabs">
-                {(['all', 'academic', 'exam', 'finance', 'staff', 'general'] as const).map(cat => (
-                  <button
-                    type="button"
-                    key={cat}
-                    aria-pressed={filter === cat}
-                    onClick={() => setFilter(cat)}
-                  >
-                    {cat === 'all' ? 'All notices' : cat.charAt(0).toUpperCase() + cat.slice(1)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {visible.length === 0 ? (
-              <div className="empty-row">No notices published in this category yet.</div>
-            ) : (
-              <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {visible.map(notice => (
-                  <article
-                    key={notice.id}
-                    className="editorial-item-card"
-                    style={{ background: 'var(--surface-soft)', cursor: 'default' }}
-                  >
-                    <div className="editorial-item-top">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span
-                          className={`status-pill ${
-                            notice.priority === 'urgent'
-                              ? 'status-rejected'
-                              : notice.priority === 'important'
-                                ? 'status-pending'
-                                : 'status-approved'
-                          }`}
-                        >
-                          {notice.priority}
-                        </span>
-                        <span className="status-pill">{notice.category}</span>
-                        <span className="status-pill">Audience: {notice.target_audience}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                          {notice.publish_at.slice(0, 10)}
-                        </span>
-                        {institutionId && (
-                          <button
-                            type="button"
-                            className="text-button"
-                            style={{ fontSize: 11 }}
-                            onClick={() => markNoticeRead(institutionId, notice.id).then(() => setMsg('Marked as read.'))}
-                          >
-                            Acknowledge
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <div className="editorial-item-title">{notice.title}</div>
-                    <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                      {notice.body}
-                    </p>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
-        </>
-      )}
-
-      {dialogOpen && canManage && (
-        <div className="modal-backdrop" onClick={() => !busy && setDialogOpen(false)}>
-          <section className="admission-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
-            <button type="button" className="icon-button close" onClick={() => setDialogOpen(false)} disabled={busy}>
-              <X size={18} />
-            </button>
-            <p className="eyebrow">ANNOUNCEMENT</p>
-            <h2>Publish institutional notice</h2>
-            <form className="admission-form" onSubmit={submit}>
-              <div className="admission-fields">
-                <label className="field-wide">
-                  Title
-                  <input name="title" required maxLength={160} autoFocus />
-                </label>
-                <label>
-                  Category
-                  <select name="category" defaultValue="general">
-                    <option value="general">General</option>
-                    <option value="academic">Academic</option>
-                    <option value="exam">Examination</option>
-                    <option value="finance">Finance</option>
-                    <option value="staff">Staff</option>
-                    <option value="event">Event</option>
-                  </select>
-                </label>
-                <label>
-                  Priority
-                  <select name="priority" defaultValue="normal">
-                    <option value="normal">Normal</option>
-                    <option value="important">Important</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
-                </label>
-                <label>
-                  Audience
-                  <select name="audience" defaultValue="all">
-                    <option value="all">All members</option>
-                    <option value="students">Students</option>
-                    <option value="staff">Staff</option>
-                    <option value="teachers">Teachers</option>
-                    <option value="parents">Parents</option>
-                  </select>
-                </label>
-                <label>
-                  Status
-                  <select name="status" defaultValue="published">
-                    <option value="published">Publish immediately</option>
-                    <option value="draft">Save as draft</option>
-                  </select>
-                </label>
-                <label>
-                  Schedule publish date <span>(optional)</span>
-                  <input name="publishAt" type="datetime-local" />
-                </label>
-                <label>
-                  Expiration date <span>(optional)</span>
-                  <input name="expiresAt" type="datetime-local" />
-                </label>
-                <label className="field-wide">
-                  Message
-                  <textarea name="body" required rows={4} maxLength={2000} />
-                </label>
-              </div>
-              {msg && <p className="form-error">{msg}</p>}
-              <div className="dialog-actions">
-                <button type="button" className="outline-button" onClick={() => setDialogOpen(false)} disabled={busy}>
-                  Cancel
-                </button>
-                <button type="submit" className="primary-button" disabled={busy}>
-                  {busy ? 'Publishing…' : 'Save notice'}
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
-    </>
-  )
-}
+export { NoticesWorkspace } from '@/components/notices-workspace'
 
 export function CampusOperationsWorkspace({
   initialTab,
@@ -309,6 +71,7 @@ export function CampusOperationsWorkspace({
   const [dialog, setDialog] = useState<'route' | 'assign_route' | 'hostel_alloc' | 'asset' | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  useAutoDismiss(msg, () => setMsg(''))
   const allowed = Boolean(email && institutionId && ['admin', 'super_admin', 'principal', 'staff'].includes(role ?? ''))
 
   async function runAction(work: () => Promise<{ error?: string }>, ok: string) {
@@ -332,50 +95,42 @@ export function CampusOperationsWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Operations</span>
-            <span>/</span>
-            <span>{tab === 'transport' ? 'Transport' : tab === 'hostel' ? 'Hostel' : 'Inventory & Assets'}</span>
-          </div>
-          <div className="title-line">
-            <h1>{tab === 'transport' ? 'Transport Fleet' : tab === 'hostel' ? 'Hostel & Residence' : 'Inventory & Assets'}</h1>
-            <span className="live-badge">
-              <span /> CAMPUS OPS
-            </span>
-          </div>
-          <p>Manage institutional bus routes, residential beds, and fixed asset allocations.</p>
-        </div>
-        {allowed ? (
-          <div className="library-actions">
-            {tab === 'transport' && (
-              <>
-                <button type="button" className="outline-button" onClick={() => setDialog('route')}>
-                  <Plus size={14} /> Add route
+      <PageHeader
+        breadcrumbs={['Operations', tab === 'transport' ? 'Transport' : tab === 'hostel' ? 'Hostel' : 'Inventory & Assets']}
+        title={tab === 'transport' ? 'Transport Fleet' : tab === 'hostel' ? 'Hostel & Residence' : 'Inventory & Assets'}
+        subtitle="Manage institutional bus routes, residential beds, and fixed asset allocations."
+        badge={<PastelBadge tone="lavender">Campus Operations</PastelBadge>}
+        actions={
+          allowed ? (
+            <>
+              {tab === 'transport' && (
+                <>
+                  <button type="button" className="outline-button" onClick={() => setDialog('route')}>
+                    <Plus size={14} /> Add route
+                  </button>
+                  <button type="button" className="primary-button" onClick={() => setDialog('assign_route')}>
+                    <Plus size={14} /> Assign student
+                  </button>
+                </>
+              )}
+              {tab === 'hostel' && (
+                <button type="button" className="primary-button" onClick={() => setDialog('hostel_alloc')}>
+                  <Plus size={14} /> Allocate bed
                 </button>
-                <button type="button" className="primary-button" onClick={() => setDialog('assign_route')}>
-                  <Plus size={14} /> Assign student
+              )}
+              {tab === 'inventory' && (
+                <button type="button" className="primary-button" onClick={() => setDialog('asset')}>
+                  <Plus size={14} /> Register asset
                 </button>
-              </>
-            )}
-            {tab === 'hostel' && (
-              <button type="button" className="primary-button" onClick={() => setDialog('hostel_alloc')}>
-                <Plus size={14} /> Allocate bed
-              </button>
-            )}
-            {tab === 'inventory' && (
-              <button type="button" className="primary-button" onClick={() => setDialog('asset')}>
-                <Plus size={14} /> Register asset
-              </button>
-            )}
-          </div>
-        ) : (
-          <button type="button" className="outline-button" onClick={onBack}>
-            Back to overview
-          </button>
-        )}
-      </div>
+              )}
+            </>
+          ) : (
+            <button type="button" className="outline-button" onClick={onBack}>
+              Back to overview
+            </button>
+          )
+        }
+      />
 
       {!allowed ? (
         <section className="module-empty panel">
@@ -392,57 +147,28 @@ export function CampusOperationsWorkspace({
         </section>
       ) : (
         <>
-          <div className="metrics">
-            <article className="metric">
-              <div className="metric-top">
-                <span>Vehicles &amp; routes</span>
-                <Bus size={16} />
-              </div>
-              <strong className="tabular">{erp.routes.length}</strong>
-              <small>{erp.vehicles.length} active vehicles · {erp.transportAssignments.length} riders</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Hostel occupancy</span>
-                <BedDouble size={16} />
-              </div>
-              <strong className="tabular">{erp.hostelAllocations.filter(a => a.status === 'active').length}</strong>
-              <small>{erp.hostelRooms.length} rooms across {erp.hostels.length} residence</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Asset items</span>
-                <Boxes size={16} />
-              </div>
-              <strong className="tabular">{erp.assets.reduce((s, a) => s + a.quantity, 0)}</strong>
-              <small>{erp.assets.length} registered asset groups</small>
-            </article>
-            <article className="metric">
-              <div className="metric-top">
-                <span>Asset valuation</span>
-              </div>
-              <strong className="tabular">
-                {money(erp.assets.reduce((s, a) => s + a.purchase_cost_paisa, 0))}
-              </strong>
-              <small>Recorded purchase cost</small>
-            </article>
-          </div>
+          <HairlineStatStrip
+            items={[
+              { label: 'Vehicles & Routes', value: erp.routes.length, hint: `${erp.vehicles.length} vehicles · ${erp.transportAssignments.length} riders` },
+              { label: 'Hostel Occupancy', value: erp.hostelAllocations.filter(a => a.status === 'active').length, hint: `${erp.hostelRooms.length} rooms · ${erp.hostels.length} residence` },
+              { label: 'Asset Items', value: erp.assets.reduce((s, a) => s + a.quantity, 0), hint: `${erp.assets.length} asset groups` },
+              { label: 'Asset Valuation', value: money(erp.assets.reduce((s, a) => s + a.purchase_cost_paisa, 0)), hint: 'Recorded purchase cost' },
+            ]}
+          />
 
           {msg && !dialog && <p className="admission-message">{msg}</p>}
 
           <section className="panel">
             <div className="library-toolbar">
-              <div className="library-tabs">
-                <button type="button" aria-pressed={tab === 'transport'} onClick={() => setTab('transport')}>
-                  Transport ({erp.routes.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'hostel'} onClick={() => setTab('hostel')}>
-                  Hostel ({erp.hostelAllocations.length})
-                </button>
-                <button type="button" aria-pressed={tab === 'inventory'} onClick={() => setTab('inventory')}>
-                  Inventory &amp; Assets ({erp.assets.length})
-                </button>
-              </div>
+              <SegmentedTabs
+                active={tab}
+                onChange={setTab}
+                tabs={[
+                  { id: 'transport', label: 'Transport', count: erp.routes.length },
+                  { id: 'hostel', label: 'Hostel', count: erp.hostelAllocations.length },
+                  { id: 'inventory', label: 'Inventory & Assets', count: erp.assets.length },
+                ]}
+              />
             </div>
 
             {tab === 'transport' ? (
@@ -752,131 +478,167 @@ export function ReportsWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">
-            <span>Operations</span>
-            <span>/</span>
-            <span>Reports &amp; Analytics</span>
-          </div>
-          <div className="title-line">
-            <h1>Institutional Reports</h1>
-            <span className="live-badge">
-              <span /> LIVE ANALYTICS
-            </span>
-          </div>
-          <p>Live analytical reports compiled directly from authorized institutional registers with Excel CSV &amp; PDF print export.</p>
-        </div>
-        <div className="library-actions">
-          <button type="button" className="outline-button" onClick={handleExport}>
-            <Download size={14} /> Export Excel/CSV
-          </button>
-          <button type="button" className="outline-button" onClick={() => window.print()}>
-            <Printer size={14} /> Print / PDF
-          </button>
-          <button type="button" className="outline-button" onClick={onBack}>
-            Overview
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumbs={['Operations', 'Reports & Analytics']}
+        title="Institutional Reports"
+        subtitle="Live analytical reports compiled directly from authorized institutional registers with CSV & PDF print export."
+        badge={<PastelBadge tone="blue">Live Analytics</PastelBadge>}
+        actions={
+          <>
+            <button type="button" className="outline-button" onClick={handleExport}>
+              <Download size={14} /> Export Excel/CSV
+            </button>
+            <button type="button" className="outline-button" onClick={() => window.print()}>
+              <Printer size={14} /> Print / PDF
+            </button>
+            <button type="button" className="outline-button" onClick={onBack}>
+              Overview
+            </button>
+          </>
+        }
+      />
 
-      <section className="panel">
-        <div className="library-toolbar">
-          <div className="library-tabs" role="tablist">
-            <button type="button" aria-pressed={cat === 'academic'} onClick={() => setCat('academic')}>Academic</button>
-            <button type="button" aria-pressed={cat === 'admissions'} onClick={() => setCat('admissions')}>Admissions</button>
-            <button type="button" aria-pressed={cat === 'hr'} onClick={() => setCat('hr')}>HR &amp; Payroll</button>
-            <button type="button" aria-pressed={cat === 'financial'} onClick={() => setCat('financial')}>Financial</button>
-            <button type="button" aria-pressed={cat === 'operational'} onClick={() => setCat('operational')}>Operational</button>
+      <div className="split-workbench">
+        <aside className="bg-white border border-[#E6EBF2] rounded-2xl p-4 flex flex-col gap-2">
+          <div className="px-1 pb-2 border-b border-slate-100">
+            <h2 className="text-[14px] font-bold text-slate-900">Report Ledgers</h2>
+            <p className="text-[11.5px] text-slate-500">Select an institutional dataset</p>
           </div>
+          {([
+            { id: 'academic', label: 'Academic & Programs', desc: `${students.length} students · ${exams.length} exams` },
+            { id: 'admissions', label: 'Admissions Pipeline', desc: `${admissions.length} applications` },
+            { id: 'hr', label: 'HR & Payroll', desc: `${staff.length} staff records` },
+            { id: 'financial', label: 'Financial Statements', desc: `${erp.invoices.length} invoices` },
+            { id: 'operational', label: 'Campus & Library Ops', desc: `${books.length} books · ${erp.routes.length} routes` },
+          ] as const).map(item => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setCat(item.id)}
+              className={`w-full px-3 py-2.5 rounded-xl text-left transition-colors ${
+                cat === item.id ? 'bg-[#101F38] text-white' : 'hover:bg-slate-50 text-slate-800'
+              }`}
+            >
+              <strong className="block text-[13px] font-semibold">{item.label}</strong>
+              <small className={`block text-[11px] ${cat === item.id ? 'text-slate-300' : 'text-slate-500'}`}>{item.desc}</small>
+            </button>
+          ))}
+        </aside>
+
+        <section className="panel min-w-0">
           {cat === 'academic' && (
-            <select className="register-select" value={programFilter} onChange={e => setProgramFilter(e.target.value)}>
-              <option value="">All programs</option>
-              {programs.map(p => <option key={p} value={p}>{p}</option>)}
-            </select>
-          )}
-        </div>
-
-        {cat === 'academic' && (
-          <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className="metrics">
-              <article className="metric"><div className="metric-top"><span>Enrolled students</span></div><strong>{filteredStudents.length}</strong><small>{programs.length} active programs</small></article>
-              <article className="metric"><div className="metric-top"><span>Attendance logs</span></div><strong>{attendance.length}</strong><small>Recorded student entries</small></article>
-              <article className="metric"><div className="metric-top"><span>Examinations</span></div><strong>{exams.length}</strong><small>{marks.length} marks recorded</small></article>
-              <article className="metric"><div className="metric-top"><span>Enrollments</span></div><strong>{erp.enrollments.length}</strong><small>Historical cohort records</small></article>
-            </div>
-            <div className="admission-table-wrap">
-              <table className="admission-table">
-                <thead><tr><th>PROGRAM</th><th>STUDENTS</th><th>ATTENDANCE RECORDS</th><th>EXAMS</th></tr></thead>
-                <tbody>
-                  {programs.map(prog => (
-                    <tr key={prog}>
-                      <td><strong>{prog}</strong></td>
-                      <td className="tabular">{students.filter(s => s.program === prog).length}</td>
-                      <td className="tabular">{attendance.filter(a => students.some(s => s.id === a.student_id && s.program === prog)).length}</td>
-                      <td className="tabular">{exams.filter(e => e.program === prog).length}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {cat === 'admissions' && (
-          <div style={{ padding: 20 }}>
-            <div className="metrics" style={{ marginBottom: 16 }}>
-              <article className="metric"><div className="metric-top"><span>Applications</span></div><strong>{admissions.length}</strong><small>{erp.campaigns.length} campaigns</small></article>
-              <article className="metric"><div className="metric-top"><span>Approved / Confirmed</span></div><strong>{admissions.filter(a => ['approved', 'confirmed'].includes(a.status)).length}</strong><small>Conversion ready</small></article>
-              <article className="metric"><div className="metric-top"><span>In pipeline</span></div><strong>{admissions.filter(a => !['approved', 'confirmed', 'rejected'].includes(a.status)).length}</strong><small>Pending / review / test</small></article>
-              <article className="metric"><div className="metric-top"><span>Rejected</span></div><strong>{admissions.filter(a => a.status === 'rejected').length}</strong><small>Declined</small></article>
-            </div>
-          </div>
-        )}
-
-        {cat === 'hr' && (
-          <div style={{ padding: 20 }}>
-            {['admin', 'super_admin', 'principal', 'hr_manager', 'accountant'].includes(role ?? '') ? (
-              <div className="metrics">
-                <article className="metric"><div className="metric-top"><span>Total staff</span></div><strong>{staff.length}</strong><small>{staff.filter(s => s.employee_type === 'teacher').length} teachers</small></article>
-                <article className="metric"><div className="metric-top"><span>Net payroll</span></div><strong>{money(totalNetPayroll)}</strong><small>{erp.payrollItems.length} items</small></article>
-                <article className="metric"><div className="metric-top"><span>Staff attendance</span></div><strong>{erp.staffAttendance.length}</strong><small>Check-in records</small></article>
-                <article className="metric"><div className="metric-top"><span>Leave requests</span></div><strong>{erp.staffLeaves.length}</strong><small>Recorded requests</small></article>
-              </div>
-            ) : (
-              <div className="empty-row">HR and payroll reports require administrator, HR, or accountant access.</div>
-            )}
-          </div>
-        )}
-
-        {cat === 'financial' && (
-          <div style={{ padding: 20 }}>
-            {hasPermission(role, 'finance.reports') ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div className="metrics">
-                  <article className="metric"><div className="metric-top"><span>Invoiced total</span></div><strong>{money(totalInvoiced)}</strong><small>{erp.invoices.length} invoices</small></article>
-                  <article className="metric"><div className="metric-top"><span>Invoice collected</span></div><strong>{money(totalInvoicePaid)}</strong><small>{(erp.invoicePayments ?? []).length} receipts posted</small></article>
-                  <article className="metric"><div className="metric-top"><span>Defaulter / due</span></div><strong>{money(Math.max(0, totalInvoiced - totalInvoicePaid))}</strong><small>{erp.invoices.filter(i => i.status === 'overdue').length} overdue invoices</small></article>
-                  <article className="metric"><div className="metric-top"><span>Posted expenses</span></div><strong>{money((erp.expenses ?? []).filter(e => e.status === 'posted').reduce((s, e) => s + e.amount_paisa, 0))}</strong><small>{(erp.expenses ?? []).length} expense vouchers · Legacy receipts: {money(totalCollected)}</small></article>
+            <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Academic Cohort Report</h2>
+                  <p className="text-xs text-slate-500">Program-level student counts, attendance coverage, and examinations</p>
                 </div>
+                <select className="register-select" value={programFilter} onChange={e => setProgramFilter(e.target.value)}>
+                  <option value="">All programs</option>
+                  {programs.map(p => <option key={p} value={p}>{p}</option>)}
+                </select>
               </div>
-            ) : (
-              <div className="empty-row">Financial reports require administrator or accountant access.</div>
-            )}
-          </div>
-        )}
-
-        {cat === 'operational' && (
-          <div style={{ padding: 20 }}>
-            <div className="metrics">
-              <article className="metric"><div className="metric-top"><span>Library titles</span></div><strong>{books.length}</strong><small>{copies.length} copies · {loans.filter(l => !l.returned_at).length} on loan</small></article>
-              <article className="metric"><div className="metric-top"><span>Transport routes</span></div><strong>{erp.routes.length}</strong><small>{erp.transportAssignments.length} assigned students</small></article>
-              <article className="metric"><div className="metric-top"><span>Hostel beds</span></div><strong>{erp.hostelAllocations.length}</strong><small>{erp.hostelRooms.length} rooms</small></article>
-              <article className="metric"><div className="metric-top"><span>Institutional assets</span></div><strong>{erp.assets.reduce((s, a) => s + a.quantity, 0)}</strong><small>{erp.notices.length} notices</small></article>
+              <HairlineStatStrip
+                items={[
+                  { label: 'Enrolled Students', value: filteredStudents.length, hint: `${programs.length} active programs` },
+                  { label: 'Attendance Logs', value: attendance.length, hint: 'Recorded entries' },
+                  { label: 'Examinations', value: exams.length, hint: `${marks.length} marks recorded` },
+                  { label: 'Enrollments', value: erp.enrollments.length, hint: 'Historical cohort records' },
+                ]}
+              />
+              <div className="admission-table-wrap">
+                <table className="admission-table">
+                  <thead><tr><th>PROGRAM</th><th>STUDENTS</th><th>ATTENDANCE RECORDS</th><th>EXAMS</th></tr></thead>
+                  <tbody>
+                    {programs.map(prog => (
+                      <tr key={prog}>
+                        <td><strong>{prog}</strong></td>
+                        <td className="tabular">{students.filter(s => s.program === prog).length}</td>
+                        <td className="tabular">{attendance.filter(a => students.some(s => s.id === a.student_id && s.program === prog)).length}</td>
+                        <td className="tabular">{exams.filter(e => e.program === prog).length}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        )}
-      </section>
+          )}
+
+          {cat === 'admissions' && (
+            <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Admissions Pipeline Summary</h2>
+                <p className="text-xs text-slate-500">Intake campaign conversion &amp; applicant distribution</p>
+              </div>
+              <HairlineStatStrip
+                items={[
+                  { label: 'Applications', value: admissions.length, hint: `${erp.campaigns.length} campaigns` },
+                  { label: 'Approved / Confirmed', value: admissions.filter(a => ['approved', 'confirmed'].includes(a.status)).length, hint: 'Conversion ready' },
+                  { label: 'In Pipeline', value: admissions.filter(a => !['approved', 'confirmed', 'rejected'].includes(a.status)).length, hint: 'Pending / review / test' },
+                  { label: 'Rejected', value: admissions.filter(a => a.status === 'rejected').length, hint: 'Declined' },
+                ]}
+              />
+            </div>
+          )}
+
+          {cat === 'hr' && (
+            <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Human Resources &amp; Payroll Summary</h2>
+                <p className="text-xs text-slate-500">Active staffing levels and payroll disbursement overview</p>
+              </div>
+              {['admin', 'super_admin', 'principal', 'hr_manager', 'accountant'].includes(role ?? '') ? (
+                <HairlineStatStrip
+                  items={[
+                    { label: 'Total Staff', value: staff.length, hint: `${staff.filter(s => s.employee_type === 'teacher').length} teachers` },
+                    { label: 'Net Payroll', value: money(totalNetPayroll), hint: `${erp.payrollItems.length} items` },
+                    { label: 'Staff Attendance', value: erp.staffAttendance.length, hint: 'Check-in records' },
+                    { label: 'Leave Requests', value: erp.staffLeaves.length, hint: 'Recorded requests' },
+                  ]}
+                />
+              ) : (
+                <div className="empty-row">HR and payroll reports require administrator, HR, or accountant access.</div>
+              )}
+            </div>
+          )}
+
+          {cat === 'financial' && (
+            <div style={{ padding: 20 }}>
+              {hasPermission(role, 'finance.reports') ? (
+                <NavyHeroBand
+                  eyebrow="AUTHORIZED FINANCIAL REPORT"
+                  title="Institutional Billing, Receipts & Expenses"
+                  metrics={[
+                    { label: 'Invoiced Total', value: money(totalInvoiced), hint: `${erp.invoices.length} invoices` },
+                    { label: 'Invoice Collected', value: money(totalInvoicePaid), hint: `${(erp.invoicePayments ?? []).length} receipts posted` },
+                    { label: 'Defaulter / Due', value: money(Math.max(0, totalInvoiced - totalInvoicePaid)), hint: `${erp.invoices.filter(i => i.status === 'overdue').length} overdue` },
+                    { label: 'Posted Expenses', value: money((erp.expenses ?? []).filter(e => e.status === 'posted').reduce((s, e) => s + e.amount_paisa, 0)), hint: `Legacy receipts: ${money(totalCollected)}` },
+                  ]}
+                />
+              ) : (
+                <div className="empty-row">Financial reports require administrator or accountant access.</div>
+              )}
+            </div>
+          )}
+
+          {cat === 'operational' && (
+            <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Campus Operations &amp; Library Summary</h2>
+                <p className="text-xs text-slate-500">Inventory, transport fleet, and residential utilization</p>
+              </div>
+              <HairlineStatStrip
+                items={[
+                  { label: 'Library Titles', value: books.length, hint: `${copies.length} copies · ${loans.filter(l => !l.returned_at).length} on loan` },
+                  { label: 'Transport Routes', value: erp.routes.length, hint: `${erp.transportAssignments.length} assigned students` },
+                  { label: 'Hostel Beds', value: erp.hostelAllocations.length, hint: `${erp.hostelRooms.length} rooms` },
+                  { label: 'Institutional Assets', value: erp.assets.reduce((s, a) => s + a.quantity, 0), hint: `${erp.notices.length} notices` },
+                ]}
+              />
+            </div>
+          )}
+        </section>
+      </div>
     </>
   )
 }

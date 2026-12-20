@@ -13,7 +13,54 @@ function isValidId(value: string) {
 
 const dateValue = (value: string) => dateSchema.safeParse(value).success
 
-export async function saveInstitutionSettings(institutionId: string, form: FormData): Promise<{ error?: string }> {
+function describeDbError(
+  error: { code?: string; message?: string } | null | undefined,
+  fallback: string
+): string {
+  if (!error) return fallback
+  if (error.code === '42501') {
+    return `${fallback} Permission denied by security policy (ensure your account has administrator role for this institution).`
+  }
+  if (error.code === '23505') {
+    return `${fallback} A record with the same unique value already exists.`
+  }
+  if (error.code === '23503') {
+    return `${fallback} A linked record (program, academic year, class, or section) does not belong to this institution or match.`
+  }
+  if (error.code === '23514') {
+    return `${fallback} One or more field values failed database validation constraints.`
+  }
+  if (error.code === '42703' || error.code === 'PGRST204') {
+    return `${fallback} Database schema is out of date — apply the pending Supabase migrations.`
+  }
+  return error.message ? `${fallback} (${error.message.slice(0, 140)})` : fallback
+}
+
+function isMissingColumnError(error: { code?: string; message?: string } | null | undefined): boolean {
+  return Boolean(error && (error.code === '42703' || error.code === 'PGRST204'))
+}
+
+function normalizeWebsite(raw: string | null | undefined): string | null | undefined {
+  if (raw === undefined) return undefined
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  try {
+    const parsed = new URL(candidate)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined
+    return parsed.toString().replace(/\/$/, '') === candidate.replace(/\/$/, '') ? candidate : parsed.toString()
+  } catch {
+    return undefined
+  }
+}
+
+function makeReceiptPrefix(name: string): string {
+  const letters = name.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4) || 'INST'
+  return `${letters}-RCP`
+}
+
+export async function saveInstitutionSettings(institutionId: string, form: FormData): Promise<{ error?: string; message?: string }> {
   const ctx = await getAuthorizedContext(institutionId, 'system.configure')
   if (!ctx) return { error: 'Administrator access is required.' }
 
@@ -21,9 +68,11 @@ export async function saveInstitutionSettings(institutionId: string, form: FormD
   const address = cleanTextField(form, 'address', 500)
   const phone = cleanTextField(form, 'phone', 40)
   const email = cleanTextField(form, 'email', 254)
-  const website = cleanTextField(form, 'website', 240)
+  const rawWebsite = cleanTextField(form, 'website', 240)
+  const website = normalizeWebsite(rawWebsite)
   const timezone = cleanTextField(form, 'timezone', 60, true)
-  const currency = cleanTextField(form, 'currencyCode', 3, true)
+  const rawCurrency = cleanTextField(form, 'currencyCode', 3, true)
+  const currency = rawCurrency ? rawCurrency.toUpperCase() : rawCurrency
   const logoFileId = cleanTextField(form, 'logoFileId', 36)
   const academicYearLabel = cleanTextField(form, 'academicYearLabel', 80)
 
@@ -36,47 +85,69 @@ export async function saveInstitutionSettings(institutionId: string, form: FormD
     !/^[A-Z]{3}$/.test(currency) ||
     (logoFileId && !isValidId(logoFileId))
   ) {
-    return { error: 'Check the institution details and contact information.' }
+    return { error: 'Check the institution name, email, website URL, timezone, and 3-letter currency code (e.g. NPR).' }
   }
 
   const passPct = Number(form.get('passPercentage') || 40)
   const lateFine = Number(form.get('lateFinePerDay') || 0)
   const graceDays = Number(form.get('graceDays') || 7)
 
-  const { error } = await ctx.client.from('institution_settings').upsert(
-    {
-      institution_id: institutionId,
-      legal_name: legalName,
-      address: address || null,
-      phone: phone || null,
-      email: email || null,
-      website: website || null,
-      timezone,
-      currency_code: currency,
-      academic_year_label: academicYearLabel || null,
-      ...(logoFileId ? { logo_file_id: logoFileId } : {}),
-      grading_config: {
-        pass_percentage: Number.isFinite(passPct) ? Math.max(0, Math.min(100, passPct)) : 40,
-        gpa_scale: 4.0,
-        attendance_weight_pct: Number(form.get('attendanceWeightPct') || 5),
-      },
-      fee_config: {
-        late_fine_per_day_paisa: Number.isFinite(lateFine) ? Math.max(0, Math.round(lateFine * 100)) : 0,
-        grace_days: Number.isFinite(graceDays) ? Math.max(0, Math.round(graceDays)) : 7,
-        receipt_prefix: 'HCC-RCP',
-      },
-      notification_config: {
-        absence_alert: form.get('absenceAlert') !== 'off',
-        fee_reminder: form.get('feeReminder') !== 'off',
-        exam_publish: form.get('examPublish') !== 'off',
-        assignment_deadline: form.get('assignmentDeadline') !== 'off',
-      },
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'institution_id' }
-  )
+  const basePayload = {
+    institution_id: institutionId,
+    legal_name: legalName,
+    address: address || null,
+    phone: phone || null,
+    email: email || null,
+    website: website || null,
+    timezone,
+    currency_code: currency,
+    academic_year_label: academicYearLabel || null,
+    updated_at: new Date().toISOString(),
+  }
 
-  if (error) return { error: 'Institution settings could not be saved.' }
+  const extendedPayload = {
+    ...basePayload,
+    ...(logoFileId ? { logo_file_id: logoFileId } : {}),
+    grading_config: {
+      pass_percentage: Number.isFinite(passPct) ? Math.max(0, Math.min(100, passPct)) : 40,
+      gpa_scale: 4.0,
+      attendance_weight_pct: Number(form.get('attendanceWeightPct') || 5),
+    },
+    fee_config: {
+      late_fine_per_day_paisa: Number.isFinite(lateFine) ? Math.max(0, Math.round(lateFine * 100)) : 0,
+      grace_days: Number.isFinite(graceDays) ? Math.max(0, Math.round(graceDays)) : 7,
+      receipt_prefix: makeReceiptPrefix(legalName),
+    },
+    notification_config: {
+      absence_alert: form.get('absenceAlert') !== 'off',
+      fee_reminder: form.get('feeReminder') !== 'off',
+      exam_publish: form.get('examPublish') !== 'off',
+      assignment_deadline: form.get('assignmentDeadline') !== 'off',
+    },
+  }
+
+  let { error } = await ctx.client
+    .from('institution_settings')
+    .upsert(extendedPayload, { onConflict: 'institution_id' })
+
+  let usedBaselineFallback = false
+  if (isMissingColumnError(error)) {
+    const retry = await ctx.client
+      .from('institution_settings')
+      .upsert(basePayload, { onConflict: 'institution_id' })
+    error = retry.error
+    usedBaselineFallback = !retry.error
+  }
+
+  if (error) {
+    return { error: describeDbError(error, 'Institution settings could not be saved.') }
+  }
+
+  // Keep the institution display name synchronized when RLS permits updates on public.institutions.
+  await ctx.client
+    .from('institutions')
+    .update({ name: legalName })
+    .eq('id', institutionId)
 
   await recordAuditLog(ctx.client, {
     institutionId,
@@ -89,7 +160,11 @@ export async function saveInstitutionSettings(institutionId: string, form: FormD
   })
 
   revalidatePath('/')
-  return {}
+  return {
+    message: usedBaselineFallback
+      ? 'Institution settings saved (run pending Supabase migrations to enable extended grading/fee policy fields).'
+      : 'Institution settings saved.',
+  }
 }
 
 export async function saveAcademicYear(
@@ -130,7 +205,7 @@ export async function saveAcademicYear(
       error:
         result.error?.code === '23505'
           ? 'An academic year with that name already exists.'
-          : 'Academic year could not be saved.',
+          : describeDbError(result.error, 'Academic year could not be saved.'),
     }
   }
 
@@ -139,7 +214,22 @@ export async function saveAcademicYear(
       p_institution: institutionId,
       p_year: result.data.id,
     })
-    if (error) return { error: 'Year was saved, but could not be marked current. Try again.' }
+    if (error) {
+      // Fallback: sequentially clear existing current flag and mark this year current.
+      await ctx.client
+        .from('academic_years')
+        .update({ is_current: false })
+        .eq('institution_id', institutionId)
+        .eq('is_current', true)
+      const { error: setErr } = await ctx.client
+        .from('academic_years')
+        .update({ is_current: true })
+        .eq('institution_id', institutionId)
+        .eq('id', result.data.id)
+      if (setErr) {
+        return { error: describeDbError(setErr, 'Year was saved, but could not be marked current. Try again.') }
+      }
+    }
   }
 
   await recordAuditLog(ctx.client, {
@@ -447,7 +537,7 @@ export async function saveFoundationRecord(
       error:
         result.error?.code === '23505'
           ? 'This record already exists.'
-          : 'The record could not be saved. Check that its related records belong to this institution.',
+          : describeDbError(result.error, 'The record could not be saved.'),
     }
   }
 
@@ -633,7 +723,7 @@ export async function updateStudentFoundationProfile(
     .eq('institution_id', institutionId)
     .eq('id', studentId)
 
-  if (error) return { error: 'Student profile could not be saved.' }
+  if (error) return { error: describeDbError(error, 'Student profile could not be saved.') }
 
   await recordAuditLog(ctx.client, {
     institutionId,
@@ -869,14 +959,26 @@ export async function setMembershipRole(institutionId: string, form: FormData): 
   }
 
   if (role === 'super_admin' && ctx.role !== 'super_admin') {
-    return { error: 'Only a Super Administrator can assign the Super Administrator role.' }
+    return { error: 'Only a platform Super Administrator can assign the Super Administrator role.' }
+  }
+
+  // Protect existing Super Admin accounts against demotion or tampering
+  const { data: existing } = await ctx.client
+    .from('institution_memberships')
+    .select('role')
+    .eq('institution_id', institutionId)
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (existing?.role === 'super_admin' && role !== 'super_admin') {
+    return { error: 'Protected Super Admin identities cannot be demoted through ordinary role management.' }
   }
 
   const { error } = await ctx.client
     .from('institution_memberships')
     .upsert({ institution_id: institutionId, user_id: userId, role, active: true }, { onConflict: 'institution_id,user_id' })
 
-  if (error) return { error: 'Role could not be assigned. Confirm that this account exists.' }
+  if (error) return { error: error.message || 'Role could not be assigned. Confirm that this account exists.' }
 
   await recordAuditLog(ctx.client, {
     institutionId,
@@ -905,13 +1007,25 @@ export async function setAccountActivation(
     return { error: 'You cannot deactivate your own active administrator session.' }
   }
 
+  // Protect Super Admin accounts from suspension/deactivation through ordinary UI
+  const { data: targetMem } = await ctx.client
+    .from('institution_memberships')
+    .select('role')
+    .eq('institution_id', institutionId)
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (targetMem?.role === 'super_admin' && !active) {
+    return { error: 'Protected Super Admin identities cannot be suspended or deactivated through ordinary user management.' }
+  }
+
   const { error: memErr } = await ctx.client
     .from('institution_memberships')
     .update({ active })
     .eq('institution_id', institutionId)
     .eq('user_id', userId)
 
-  if (memErr) return { error: 'Could not update membership status.' }
+  if (memErr) return { error: memErr.message || 'Could not update membership status.' }
 
   await ctx.client
     .from('user_profiles')

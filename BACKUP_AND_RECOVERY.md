@@ -1,8 +1,8 @@
-# YetaOS — Backup and Recovery Strategy
+# ScopeOS — Backup and Recovery Strategy
 
 ## 1. Scope of Institutional Backups
 
-YetaOS persists critical state across two independent storage tiers:
+ScopeOS persists critical state across two independent storage tiers:
 1. **Supabase PostgreSQL Database**: Institutional records, student dossiers, financial ledgers, grades, audit logs, and file metadata (`file_attachments`).
 2. **Private Object Storage** (`yetaos-private` bucket / Cloudflare R2 / Cloudflare Stream): Student photos, assignment documents, practical videos, expense bills, and notices.
 
